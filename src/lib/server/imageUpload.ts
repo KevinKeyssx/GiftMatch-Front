@@ -1,7 +1,12 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
-export const GIFT_UPLOADS_DIR = path.resolve(process.cwd(), 'uploads', 'gift-images');
+const UPLOAD_BASE_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'giftmatch-uploads')
+  : path.resolve(process.cwd(), 'uploads');
+
+export const GIFT_UPLOADS_DIR = path.resolve(UPLOAD_BASE_DIR, 'gift-images');
 export const SAFE_IMAGE_FILENAME_REGEX = /^[a-f0-9]{32}\.(jpg|png|webp|gif)$/;
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 
