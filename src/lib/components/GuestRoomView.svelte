@@ -26,7 +26,9 @@
   import SealedAssignmentCard from './SealedAssignmentCard.svelte';
   import WishlistEditor from './WishlistEditor.svelte';
   import InputNumber from './ui/InputNumber.svelte';
+  import PinInput from './ui/PinInput.svelte';
   import SessionBannerBackground from './ui/SessionBannerBackground.svelte';
+  import GoogleIcon from './ui/icons/GoogleIcon.svelte';
   import { queryKeys } from '#lib/queries/keys.ts';
   import { getServices } from '#lib/stores/services.ts';
   import { themeStore } from '#lib/stores/theme.svelte.ts';
@@ -246,14 +248,6 @@
     claimEmail = !profile.requiresPin && isGoogleUser && user.email ? user.email : '';
   }
 
-  function handleClaimPinInput( e: Event & { currentTarget: HTMLInputElement } ): void {
-    const digitsOnly = e.currentTarget.value.replace( /\D/g, '' ).slice( 0, 4 );
-    claimPin = digitsOnly;
-    if ( e.currentTarget.value !== digitsOnly ) {
-      e.currentTarget.value = digitsOnly;
-    }
-  }
-
   function handleClaimSubmit( e: SubmitEvent ): void {
     e.preventDefault();
     claimError = null;
@@ -325,9 +319,12 @@
             type="button"
             onclick={() => void onSignInGoogle()}
             disabled={upgradingAuth}
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-rose-300 dark:hover:border-amber-400/50 transition-colors disabled:opacity-60"
+            aria-label={upgradingAuth ? 'Conectando con Google' : 'Entrar con Google'}
+            title={upgradingAuth ? 'Conectando...' : 'Entrar con Google'}
+            class="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-rose-300 dark:hover:border-amber-400/50 transition-colors disabled:opacity-60 cursor-pointer shrink-0"
           >
-            <span>{upgradingAuth ? 'Conectando...' : 'Entrar con Google'}</span>
+            <GoogleIcon class="w-4 h-4 shrink-0 {upgradingAuth ? 'animate-pulse' : ''}" aria-hidden="true" />
+            <span class="hidden sm:inline">{upgradingAuth ? 'Conectando...' : 'Entrar con Google'}</span>
           </button>
         {/if}
       </div>
@@ -574,18 +571,14 @@
                 {/if}
 
                 {#if selectedProfileForClaim.requiresPin}
-                  <div class="space-y-2.5">
-                    <div class="flex flex-col sm:flex-row gap-2.5">
-                      <input
-                        type="text"
-                        inputmode="numeric"
+                  <div class="space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <PinInput
+                        id="claim-pin-input"
+                        bind:value={claimPin}
                         maxlength={4}
+                        ariaLabel="PIN de 4 dígitos"
                         required
-                        value={claimPin}
-                        oninput={handleClaimPinInput}
-                        placeholder="PIN de 4 dígitos"
-                        aria-label="PIN de 4 dígitos"
-                        class="sm:w-44 px-3.5 py-2.5 rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-sm font-mono tracking-[0.28em] text-center text-stone-900 dark:text-stone-100 focus:border-rose-600 dark:focus:border-amber-400 focus:outline-none"
                       />
                       <input
                         type="email"
@@ -601,7 +594,7 @@
                       <button
                         type="submit"
                         disabled={claimProfileMutation.isPending}
-                        class="cta-sheen px-4 py-2.5 rounded-lg bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-semibold hover:brightness-110 transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                        class="cta-sheen px-4 py-2.5 rounded-lg bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-semibold hover:brightness-110 transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer"
                       >
                         {claimProfileMutation.isPending ? 'Verificando...' : 'Confirmar y entrar'}
                       </button>
@@ -619,7 +612,7 @@
                     <button
                       type="submit"
                       disabled={claimProfileMutation.isPending}
-                      class="cta-sheen px-4 py-2.5 rounded-lg bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-semibold hover:brightness-110 transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                      class="cta-sheen px-4 py-2.5 rounded-lg bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-semibold hover:brightness-110 transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer"
                     >
                       {claimProfileMutation.isPending ? 'Verificando...' : 'Confirmar y entrar'}
                     </button>
