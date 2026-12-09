@@ -18,10 +18,12 @@
         staleTime: 1000 * 30,
         gcTime: 1000 * 60 * 5,
         retry: 1,
+        networkMode: 'always',
         refetchOnWindowFocus: false,
       },
       mutations: {
         retry: 0,
+        networkMode: 'always',
       },
     },
   });

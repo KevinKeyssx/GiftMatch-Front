@@ -76,6 +76,21 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-4 space-y-6">
+            <!-- Mobile Quick Create CTA -->
+            <div class="md:hidden">
+                <button
+                    type="button"
+                    onclick={() => {
+                        onCloseMobile();
+                        onOpenCreateModal();
+                    }}
+                    class="cta-sheen w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-sm font-semibold cursor-pointer"
+                >
+                    <Plus class="w-4 h-4" />
+                    <span>Nueva sesión</span>
+                </button>
+            </div>
+
             <!-- Administered sessions -->
             <div>
                 <div class="flex items-center justify-between px-2 mb-2">

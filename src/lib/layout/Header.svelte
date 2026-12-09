@@ -71,7 +71,7 @@
             <button
                 type="button"
                 onclick={onOpenNewSession}
-                class="cta-sheen inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-sm font-semibold whitespace-nowrap"
+                class="cta-sheen hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-sm font-semibold whitespace-nowrap cursor-pointer"
             >
                 <Plus class="w-4 h-4" />
                 <span>Nueva sesión</span>

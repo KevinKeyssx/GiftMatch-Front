@@ -163,7 +163,7 @@
         ]);
         return { participants, wishlists, reminders, assignments };
       },
-      enabled  : Boolean( isGoogleAdmin && sess && uid ),
+      enabled  : browser && Boolean( isGoogleAdmin && sess && uid ),
     };
   });
 
@@ -174,7 +174,7 @@
     return {
       queryKey : queryKeys.myWishlist( sessId, partId ),
       queryFn  : () => services.wishlistRepo.getWishlist( sessId, partId ),
-      enabled  : Boolean( isGoogleAdmin && sessId && partId ),
+      enabled  : browser && Boolean( isGoogleAdmin && sessId && partId ),
     };
   });
 
@@ -755,6 +755,19 @@
             <div class="h-44 rounded-2xl bg-stone-100 dark:bg-slate-900/70 animate-pulse flex items-center justify-center gap-2 text-xs text-stone-500 dark:text-stone-400">
               <Sparkles class="w-4 h-4 text-rose-600 dark:text-amber-400 animate-spin" />
               <span>Cargando detalles de la sesión...</span>
+            </div>
+          {:else if selectedAdminSession && sessionAdminDetailQuery.isError && ( activeTab === 'group' || activeTab === 'reminders' )}
+            <div class="rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/35 p-6 text-center space-y-3">
+              <p class="text-xs sm:text-sm text-red-700 dark:text-red-300">
+                No pudimos cargar los detalles de la sesión. Verifica tu conexión e inténtalo nuevamente.
+              </p>
+              <button
+                type="button"
+                onclick={() => void sessionAdminDetailQuery.refetch()}
+                class="px-4 py-2 rounded-xl bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800 transition-colors cursor-pointer"
+              >
+                Reintentar carga
+              </button>
             </div>
           {:else}
             {#key selectedSessionId + '-' + activeTab}
