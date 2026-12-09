@@ -1,7 +1,9 @@
 <script lang="ts">
   import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-  import { Ban, ExternalLink, EyeOff, Lock, RefreshCw, Sparkles, User } from 'lucide-svelte';
-  import { scale } from 'svelte/transition';
+  import confetti from 'canvas-confetti';
+  import { Ban, ExternalLink, EyeOff, Lock, RefreshCw, User } from 'lucide-svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { fade, fly, scale } from 'svelte/transition';
   import type { RevealedSecretMatch } from '../../application/use-cases/RevealMyAssignmentUseCase.ts';
   import type {
     SessionStatus,
@@ -10,6 +12,7 @@
   import { GiftWishlist } from '../../domain/entities/GiftWishlist.ts';
   import { Budget } from '../../domain/value-objects/Budget.ts';
   import GiftImageCarousel from './GiftImageCarousel.svelte';
+  import LogoCover from './ui/LogoCover.svelte';
   import { queryKeys } from '#lib/queries/keys.ts';
   import { getServices } from '#lib/stores/services.ts';
 
@@ -31,28 +34,92 @@
   let isUnsealing = $state( false );
   let match = $state<RevealedSecretMatch | null>( null );
   let error = $state<string | null>( null );
-  let celebrateKey = $state( 0 );
+  let confettiTimeouts: ReturnType<typeof setTimeout>[] = [];
 
-  const CELEBRATION_PARTICLES = [
-    { angle: -75, dist: 64, rot: '-120deg', color: 'bg-rose-500' },
-    { angle: -42, dist: 76, rot: '90deg', color: 'bg-amber-400' },
-    { angle: -15, dist: 82, rot: '-60deg', color: 'bg-rose-400' },
-    { angle: 12, dist: 80, rot: '140deg', color: 'bg-amber-300' },
-    { angle: 40, dist: 74, rot: '-150deg', color: 'bg-pink-400' },
-    { angle: 72, dist: 66, rot: '110deg', color: 'bg-amber-500' },
-    { angle: -110, dist: 54, rot: '80deg', color: 'bg-rose-300' },
-    { angle: 108, dist: 56, rot: '-90deg', color: 'bg-yellow-400' },
-  ] as const;
+  const CONFETTI_COLORS = [ '#E11D48', '#F59E0B', '#FDE68A', '#FB7185', '#FFFFFF' ];
 
   let formattedMaxBudget = $derived( Budget.create( maxBudget, currency ).format() );
+
+  function clearConfetti(): void {
+    for ( const timer of confettiTimeouts ) {
+      clearTimeout( timer );
+    }
+    confettiTimeouts = [];
+    if ( typeof window !== 'undefined' ) {
+      confetti.reset();
+    }
+  }
+
+  function launchConfettiBurst(): void {
+    if ( typeof window === 'undefined' ) return;
+    clearConfetti();
+
+    confetti({
+      particleCount           : 55,
+      spread                  : 72,
+      startVelocity           : 42,
+      scalar                  : 1.05,
+      ticks                   : 220,
+      origin                  : { x: 0.5, y: 0.56 },
+      colors                  : CONFETTI_COLORS,
+      disableForReducedMotion : true,
+      zIndex                  : 90,
+    });
+
+    const sideTimer = setTimeout( () => {
+      confetti({
+        particleCount           : 38,
+        angle                   : 58,
+        spread                  : 58,
+        startVelocity           : 48,
+        ticks                   : 230,
+        origin                  : { x: 0.14, y: 0.68 },
+        colors                  : CONFETTI_COLORS,
+        disableForReducedMotion : true,
+        zIndex                  : 90,
+      });
+      confetti({
+        particleCount           : 38,
+        angle                   : 122,
+        spread                  : 58,
+        startVelocity           : 48,
+        ticks                   : 230,
+        origin                  : { x: 0.86, y: 0.68 },
+        colors                  : CONFETTI_COLORS,
+        disableForReducedMotion : true,
+        zIndex                  : 90,
+      });
+    }, 140 );
+
+    const shimmerTimer = setTimeout( () => {
+      confetti({
+        particleCount           : 28,
+        spread                  : 105,
+        startVelocity           : 26,
+        scalar                  : 0.85,
+        ticks                   : 190,
+        origin                  : { x: 0.5, y: 0.42 },
+        colors                  : CONFETTI_COLORS,
+        shapes                  : [ 'circle', 'square' ],
+        disableForReducedMotion : true,
+        zIndex                  : 90,
+      });
+    }, 280 );
+
+    confettiTimeouts.push( sideTimer, shimmerTimer );
+  }
 
   $effect( () => {
     void sessionId;
     void participantId;
+    clearConfetti();
     revealed = false;
     isUnsealing = false;
     match = null;
     error = null;
+    return () => {
+      clearConfetti();
+    };
   });
 
   const revealMutation = createMutation( () => ({
@@ -77,7 +144,7 @@
       isUnsealing = false;
       error = null;
       if ( markRevealed ) {
-        celebrateKey += 1;
+        launchConfettiBurst();
       }
       queryClient.setQueryData( queryKeys.myAssignment( sessionId, participantId ), result );
     },
@@ -103,80 +170,101 @@
 {:else if !revealed || !match}
   <div class="atelier-invitation max-w-4xl mx-auto rounded-3xl overflow-hidden p-6 sm:p-8 lg:p-10">
     <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-      <!-- Interactive 3D Wax-Sealed Envelope Stage -->
+      <!-- Interactive 3D Wax-Sealed Envelope Card inside LogoCover -->
       <div class="md:col-span-5 flex items-center justify-center py-4">
-        <button
-          type="button"
-          onclick={() => revealMutation.mutate( true )}
+        <LogoCover
+          as="button"
+          tier="DEFAULT"
+          width="17rem"
+          height="11.5rem"
+          padding="0"
+          class="group"
           disabled={revealMutation.isPending}
-          aria-label="Romper sello de lacre y abrir mi sobre secreto"
-          class="envelope-stage group relative w-64 h-44 focus:outline-none disabled:cursor-wait"
+          onclick={() => revealMutation.mutate( true )}
+          ariaLabel="Romper el sello de lacre y revelar mi amigo secreto"
         >
-          <!-- Ambient glow behind envelope -->
-          <div
-            class="absolute -inset-4 rounded-3xl bg-gradient-to-br from-rose-500/20 via-amber-400/15 to-transparent blur-xl opacity-75 group-hover:opacity-100 transition-opacity"
-            aria-hidden="true"
-          ></div>
-
-          <!-- Rising parchment letter inside -->
-          <div
-            class="envelope-letter {isUnsealing ? 'is-rising' : ''} absolute inset-x-4 top-3 bottom-4 rounded-xl bg-[#FFFDF8] dark:bg-amber-50 border border-amber-200/80 shadow-md flex flex-col items-center justify-center p-3 text-center"
-            aria-hidden="true"
-          >
-            <Sparkles class="w-5 h-5 text-rose-600 mb-1" />
-            <span class="font-display text-xs font-semibold text-stone-800">
-              Asignación Privada
-            </span>
-          </div>
-
-          <!-- Envelope pocket body -->
-          <div class="relative w-full h-full rounded-2xl bg-gradient-to-br from-[#F7E8E8] via-[#FDF5F2] to-[#F3E2D4] dark:from-[#261420] dark:via-[#1B1726] dark:to-[#241B19] border border-rose-300/70 dark:border-amber-400/30 shadow-xl overflow-hidden transition-transform duration-300 group-hover:-translate-y-1">
-            <!-- Diagonal pocket folds -->
+          <div class="envelope-stage relative w-full h-full flex-1 pointer-events-none select-none overflow-hidden rounded-[inherit]">
+            <!-- Subtle warm golden interior glow revealed as the flap opens -->
             <div
-              class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-rose-200/50 to-transparent dark:from-black/35"
+              class="absolute inset-x-6 top-2 h-24 rounded-full bg-radial from-amber-300/35 via-rose-400/15 to-transparent blur-xl transition-opacity duration-500 z-20 pointer-events-none {isUnsealing
+                ? 'opacity-100'
+                : 'opacity-0'}"
               aria-hidden="true"
             ></div>
-            <svg
-              viewBox="0 0 256 176"
-              class="absolute inset-0 w-full h-full pointer-events-none"
-              aria-hidden="true"
-            >
-              <path
-                d="M0,176 L128,88 L256,176"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.2"
-                class="text-rose-400/40 dark:text-amber-300/25"
-              />
-            </svg>
 
-            <!-- Top 3D Flap -->
-            <div class="envelope-flap {isUnsealing ? 'is-open' : ''} absolute inset-x-0 top-0 h-24 origin-top">
-              <svg viewBox="0 0 256 96" class="w-full h-full drop-shadow-sm" aria-hidden="true">
-                <polygon
-                  points="0,0 256,0 128,88"
-                  class="fill-[#F3DCE0] dark:fill-[#2D1827] stroke-rose-300/80 dark:stroke-amber-400/30"
-                  stroke-width="1.5"
+            <!-- Envelope Body -->
+            <div class="relative z-10 w-full h-full bg-linear-to-br from-[#F7E8E8]/95 via-[#FDF5F2]/90 to-[#F3E2D4]/95 dark:from-[#261420]/90 dark:via-[#1B1726]/85 dark:to-[#241B19]/90 overflow-hidden">
+              <!-- Bottom fold shading -->
+              <div
+                class="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-rose-200/50 to-transparent dark:from-black/40"
+                aria-hidden="true"
+              ></div>
+
+              <!-- Envelope diagonal pocket lines -->
+              <svg
+                viewBox="0 0 272 184"
+                preserveAspectRatio="none"
+                class="absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0,184 L136,92 L272,184"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  class="text-rose-400/45 dark:text-amber-300/35"
+                />
+                <path
+                  d="M0,0 L136,92 L272,0"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.1"
+                  class="text-rose-400/25 dark:text-amber-300/20"
                 />
               </svg>
-            </div>
 
-            <!-- Interactive Wax Seal Medallion -->
-            <div
-              class="wax-seal-medallion absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full flex items-center justify-center text-amber-100 transition-all duration-300 group-hover:scale-110 {isUnsealing
-                ? 'scale-75 opacity-0'
-                : 'scale-100 opacity-100'}"
-            >
-              <Sparkles class="w-5 h-5" />
+              <!-- Top 3D Envelope Flap -->
+              <div class="envelope-flap {isUnsealing ? 'is-open' : ''} relative z-20 w-full h-[56%] origin-top">
+                <svg
+                  viewBox="0 0 272 103"
+                  preserveAspectRatio="none"
+                  class="w-full h-full drop-shadow-sm"
+                  aria-hidden="true"
+                >
+                  <polygon
+                    points="0,0 272,0 136,96"
+                    class="fill-[#F3DCE0] dark:fill-[#2D1827] stroke-rose-400/60 dark:stroke-amber-400/35"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </div>
+
+              <!-- Center Seal Medallion with Clear App Logo -->
+              <div
+                class="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#150c1f] border-2 border-amber-300/85 ring-4 ring-rose-500/25 shadow-[0_6px_22px_rgba(0,0,0,0.45),0_0_24px_rgba(251,191,36,0.35)] flex items-center justify-center transition-all duration-300 group-hover:scale-110 {isUnsealing
+                  ? 'scale-75 opacity-0'
+                  : 'scale-100 opacity-100'}"
+              >
+                <div class="absolute inset-1 rounded-full bg-radial from-amber-300/20 via-transparent to-transparent pointer-events-none" aria-hidden="true"></div>
+                <img
+                  src="/logo.avif"
+                  alt="GiftMatch"
+                  class="relative w-10 h-10 object-contain drop-shadow-[0_2px_8px_rgba(251,191,36,0.45)]"
+                />
+              </div>
             </div>
           </div>
-        </button>
+        </LogoCover>
       </div>
 
       <div class="md:col-span-7 flex flex-col justify-center space-y-5">
         <div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/12 text-rose-700 dark:text-amber-300 border border-rose-500/20 dark:border-amber-400/25">
-            <Sparkles class="w-3.5 h-3.5" />
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/12 text-rose-700 dark:text-amber-300 border border-rose-500/20 dark:border-amber-400/25">
+            <img
+              src="/logo.avif"
+              alt=""
+              class="w-4 h-4 object-contain"
+            />
             <span>Asignación confidencial</span>
           </span>
           <h2 class="font-display text-2xl sm:text-3xl font-semibold text-stone-900 dark:text-stone-50 mt-3">
@@ -199,24 +287,14 @@
           </div>
         {/if}
 
-        <div class="pt-1 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onclick={() => revealMutation.mutate( true )}
-            disabled={revealMutation.isPending}
-            class="cta-sheen inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-sm font-semibold disabled:opacity-60"
-          >
-            <Sparkles class="w-4 h-4" />
-            <span>
-              {isUnsealing
-                ? 'Rompiendo sello...'
-                : revealMutation.isPending
-                  ? 'Abriendo sobre...'
-                  : 'Abrir mi sobre secreto'}
-            </span>
-          </button>
-          <span class="text-xs text-stone-500 dark:text-stone-400">
-            Haz clic en el sello o en el botón.
+        <div class="pt-1 flex items-center gap-2.5 text-xs font-medium text-rose-700 dark:text-amber-300/90">
+          <span class="inline-flex h-2 w-2 rounded-full bg-rose-500 dark:bg-amber-400 animate-pulse" aria-hidden="true"></span>
+          <span>
+            {isUnsealing
+              ? 'Rompiendo el sello...'
+              : revealMutation.isPending
+                ? 'Abriendo tu sobre secreto...'
+                : 'Haz clic en la carta para revelar a tu amigo secreto'}
           </span>
         </div>
       </div>
@@ -227,58 +305,78 @@
   {@const recipientName = recipientWishlist?.props.displayName || match.assignment.receiverName}
   {@const recipientIdeas = recipientWishlist?.ideas ?? []}
   <div
-    in:scale={{ start: 0.94, duration: 360 }}
-    class="atelier-card max-w-4xl mx-auto rounded-3xl overflow-hidden border-rose-200/80 dark:border-amber-400/30"
+    in:scale={{ start: 0.93, duration: 380, easing: cubicOut }}
+    class="max-w-4xl mx-auto"
   >
-    <!-- Header Banner with Celebration Burst -->
-    <div class="atelier-invitation relative px-6 sm:px-8 py-6 border-b border-stone-200/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-4 overflow-hidden">
-      <div class="relative">
-        <p class="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-amber-300">
-          Tu amigo secreto asignado es
-        </p>
-        <h2 class="font-display text-3xl sm:text-4xl font-semibold text-stone-900 dark:text-stone-50 mt-1">
-          {recipientName}
-        </h2>
-        {#if celebrateKey > 0}
-          <div class="pointer-events-none absolute top-4 left-28" aria-hidden="true">
-            {#each CELEBRATION_PARTICLES as p, i ( celebrateKey + '-' + i )}
-              {@const rad = ( p.angle * Math.PI ) / 180}
-              <span
-                style="--dx: {Math.round( Math.cos( rad ) * p.dist )}px; --dy: {Math.round( Math.sin( rad ) * p.dist - 20 )}px; --rot: {p.rot};"
-                class="confetti-particle absolute w-2 h-2 rounded-sm {p.color}"
-              ></span>
-            {/each}
+    <LogoCover
+      as="div"
+      tier="GOLD"
+      width="100%"
+      height="auto"
+      padding="0"
+      disableTilt={true}
+      ariaLabel="Amigo secreto revelado: {recipientName}"
+    >
+      <!-- Header Banner with Staggered Reveal -->
+      <div class="atelier-invitation relative px-6 sm:px-8 py-6 border-b border-stone-200/70 dark:border-white/8 flex flex-wrap items-center justify-between gap-4 overflow-hidden">
+        <div class="relative space-y-1.5">
+          <div
+            in:fly={{ y: 8, duration: 320, delay: 90, easing: cubicOut }}
+            class="flex items-center gap-2"
+          >
+            <img
+              src="/logo.avif"
+              alt=""
+              class="w-4 h-4 object-contain"
+            />
+            <p class="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-amber-300">
+              Tu amigo secreto asignado es
+            </p>
           </div>
-        {/if}
-      </div>
+          <h2 class="animate-match-reveal font-display text-3xl sm:text-4xl font-semibold text-stone-900 dark:text-stone-50">
+            {recipientName}
+          </h2>
+          <div
+            in:scale={{ start: 0.4, duration: 420, delay: 240, easing: cubicOut }}
+            class="h-0.5 w-20 rounded-full bg-linear-to-r from-rose-600 via-amber-400 to-transparent origin-left"
+            aria-hidden="true"
+          ></div>
+        </div>
 
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          onclick={() => revealMutation.mutate( false )}
-          disabled={revealMutation.isPending}
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/80 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-rose-300 dark:hover:border-amber-400/50 transition-colors"
-          title="Actualizar ideas de regalo"
+        <div
+          in:fade={{ duration: 280, delay: 240 }}
+          class="flex items-center gap-2"
         >
-          <RefreshCw class="w-3.5 h-3.5 {revealMutation.isPending ? 'animate-spin' : ''}" />
-          <span>Actualizar ideas</span>
-        </button>
-        <button
-          type="button"
-          onclick={() => {
-            revealed = false;
-          }}
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/80 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-rose-300 dark:hover:border-amber-400/50 transition-colors"
-        >
-          <EyeOff class="w-3.5 h-3.5" />
-          <span>Ocultar</span>
-        </button>
+          <button
+            type="button"
+            onclick={() => revealMutation.mutate( false )}
+            disabled={revealMutation.isPending}
+            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/80 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-rose-300 dark:hover:border-amber-400/50 transition-colors"
+            title="Actualizar ideas de regalo"
+          >
+            <RefreshCw class="w-3.5 h-3.5 {revealMutation.isPending ? 'animate-spin' : ''}" />
+            <span>Actualizar ideas</span>
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              clearConfetti();
+              revealed = false;
+            }}
+            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/80 text-xs font-medium text-stone-700 dark:text-stone-200 hover:border-rose-300 dark:hover:border-amber-400/50 transition-colors"
+          >
+            <EyeOff class="w-3.5 h-3.5" />
+            <span>Ocultar</span>
+          </button>
+        </div>
       </div>
-    </div>
 
     <!-- Body: Recipient Profile Bio, Gift Ideas & Avoided Items -->
     <div class="p-6 sm:p-8 space-y-6">
-      <div class="grid grid-cols-2 gap-4 pb-5 border-b border-stone-200/70 dark:border-white/[0.08] text-sm">
+      <div
+        in:fly={{ y: 12, duration: 340, delay: 240, easing: cubicOut }}
+        class="grid grid-cols-2 gap-4 pb-5 border-b border-stone-200/70 dark:border-white/8 text-sm"
+      >
         <div>
           <p class="text-xs text-stone-500 dark:text-stone-400">Presupuesto máximo</p>
           <p class="font-mono font-semibold text-rose-700 dark:text-amber-300 tabular-nums mt-0.5">
@@ -294,7 +392,10 @@
       </div>
 
       {#if recipientWishlist?.bio}
-        <div class="rounded-2xl bg-stone-50/90 dark:bg-slate-950/60 border border-stone-200/80 dark:border-white/[0.08] p-4 space-y-1.5">
+        <div
+          in:fly={{ y: 14, duration: 360, delay: 310, easing: cubicOut }}
+          class="rounded-2xl bg-stone-50/90 dark:bg-slate-950/60 border border-stone-200/80 dark:border-white/8 p-4 space-y-1.5"
+        >
           <div class="flex items-center gap-2 text-xs font-semibold text-stone-700 dark:text-stone-300">
             <User class="w-3.5 h-3.5 text-rose-700 dark:text-amber-300" />
             <span>Sobre {recipientName}</span>
@@ -307,7 +408,10 @@
 
       {#if recipientIdeas.length > 0}
         <div class="space-y-4">
-          <div class="flex items-center justify-between gap-2">
+          <div
+            in:fly={{ y: 10, duration: 320, delay: 340, easing: cubicOut }}
+            class="flex items-center justify-between gap-2"
+          >
             <p class="text-xs font-medium text-stone-500 dark:text-stone-400">
               Ideas de regalo sugeridas por {recipientName}
             </p>
@@ -319,7 +423,10 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {#each recipientIdeas as idea, idx ( idea.id )}
               {@const hasSafeUrl = GiftWishlist.isIdeaUrlSafe( idea )}
-              <div class="atelier-card atelier-card-hover rounded-2xl p-4 flex flex-col justify-between gap-3">
+              <div
+                in:fly={{ y: 16, duration: 380, delay: 370 + Math.min( idx * 75, 450 ), easing: cubicOut }}
+                class="atelier-card atelier-card-hover rounded-2xl p-4 flex flex-col justify-between gap-3"
+              >
                 <div class="space-y-2.5">
                   {#if idea.imageUrls.length > 0}
                     <GiftImageCarousel
@@ -334,7 +441,7 @@
                     <p class="text-[11px] font-mono tabular-nums text-stone-400 dark:text-stone-500">
                       Opción #{idx + 1}
                     </p>
-                    <h3 class="font-display text-base font-semibold text-stone-900 dark:text-stone-50 mt-0.5 break-words">
+                    <h3 class="font-display text-base font-semibold text-stone-900 dark:text-stone-50 mt-0.5 wrap-break-word">
                       {idea.title}
                     </h3>
                   </div>
@@ -355,7 +462,7 @@
                   {/if}
                 </div>
 
-                <div class="pt-2.5 border-t border-stone-200/70 dark:border-white/[0.08] flex items-center justify-between gap-2">
+                <div class="pt-2.5 border-t border-stone-200/70 dark:border-white/8 flex items-center justify-between gap-2">
                   {#if idea.estimatedPrice > 0}
                     <span class="font-mono text-sm font-semibold text-stone-900 dark:text-stone-100 tabular-nums">
                       {Budget.create( idea.estimatedPrice, currency ).format()}
@@ -369,7 +476,7 @@
                       href={idea.purchaseUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="cta-sheen inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-medium shrink-0"
+                      class="cta-sheen inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-xs font-medium shrink-0"
                     >
                       <span>Comprar</span>
                       <ExternalLink class="w-3.5 h-3.5" />
@@ -381,7 +488,10 @@
           </div>
         </div>
       {:else}
-        <div class="rounded-2xl bg-stone-50/90 dark:bg-slate-950/60 border border-stone-200/80 dark:border-white/[0.08] p-5 flex flex-col sm:flex-row items-center gap-5">
+        <div
+          in:fly={{ y: 14, duration: 360, delay: 340, easing: cubicOut }}
+          class="rounded-2xl bg-stone-50/90 dark:bg-slate-950/60 border border-stone-200/80 dark:border-white/8 p-5 flex flex-col sm:flex-row items-center gap-5"
+        >
           <img
             src="/src/assets/images/empty_wishlist_stilllife_1796692161230.jpg"
             alt="Cuaderno abierto esperando sugerencias de regalo"
@@ -399,7 +509,10 @@
       {/if}
 
       {#if recipientWishlist && recipientWishlist.avoidItems.length > 0}
-        <div class="rounded-2xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-700/40 p-4 space-y-2.5">
+        <div
+          in:fly={{ y: 14, duration: 360, delay: 460, easing: cubicOut }}
+          class="rounded-2xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-700/40 p-4 space-y-2.5"
+        >
           <div class="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-300">
             <Ban class="w-4 h-4 shrink-0" />
             <span>Malas ideas / Evitar regalar</span>
@@ -414,5 +527,6 @@
         </div>
       {/if}
     </div>
+    </LogoCover>
   </div>
 {/if}
