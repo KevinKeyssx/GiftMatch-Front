@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowRight, Gift, KeyRound, Lock, Mail, Moon, Sparkles, Sun } from 'lucide-svelte';
   import Footer from '../layout/Footer.svelte';
+  import GoogleIcon from './ui/icons/GoogleIcon.svelte';
   import { SEO_CONFIG } from '#lib/seo/seoConfig.ts';
   import { themeStore } from '#lib/stores/theme.svelte.ts';
 
@@ -88,15 +89,20 @@
           {/if}
         </button>
 
-        <button
-          type="button"
-          onclick={onSignIn}
-          disabled={signingIn || joiningCode}
-          class="cta-sheen inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-semibold disabled:opacity-60"
-        >
-          <span>{signingIn ? 'Conectando...' : 'Entrar con Google'}</span>
-          <ArrowRight class="w-4 h-4" />
-        </button>
+                <button
+                    type="button"
+                    onclick={onSignIn}
+                    disabled={signingIn || joiningCode}
+                    aria-label={signingIn ? 'Conectando con Google' : 'Entrar con Google'}
+                    title={signingIn ? 'Conectando...' : 'Entrar con Google'}
+                    class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2 rounded-xl border border-stone-200/90 dark:border-white/15 bg-white/90 dark:bg-slate-900/90 text-stone-800 dark:text-stone-100 sm:border-0 sm:bg-linear-to-r sm:from-rose-700 sm:via-rose-600 sm:to-amber-600 sm:text-white text-sm font-semibold hover:border-rose-300 dark:hover:border-amber-400/50 transition-all disabled:opacity-60 cursor-pointer shrink-0"
+                >
+                    <span class="inline-flex items-center justify-center sm:w-5 sm:h-5 sm:rounded-full sm:bg-white sm:shadow-xs shrink-0">
+                        <GoogleIcon class="w-4 h-4 sm:w-3.5 sm:h-3.5 {signingIn ? 'animate-pulse' : ''}" aria-hidden="true" />
+                    </span>
+                    <span class="hidden sm:inline whitespace-nowrap">{signingIn ? 'Conectando...' : 'Entrar con Google'}</span>
+                    <ArrowRight class="hidden sm:inline w-4 h-4 shrink-0" />
+                </button>
       </div>
     </div>
   </header>
