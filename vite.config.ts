@@ -53,6 +53,9 @@ export default defineConfig({
       preprocess: vitePreprocess(),
     }),
   ],
+  optimizeDeps: {
+    exclude: ['bits-ui', '@tanstack/svelte-query', 'lucide-svelte'],
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,
