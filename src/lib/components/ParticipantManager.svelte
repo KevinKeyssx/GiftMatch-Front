@@ -187,9 +187,15 @@
     addParticipantMutation.mutate();
   }
 
-  async function handleCopyPin( participantId: string, pin: string ): Promise<void> {
+  async function handleCopyPin( participantId: string, memberName: string, pin: string ): Promise<void> {
     if ( typeof navigator === 'undefined' || !navigator.clipboard || !pin ) return;
-    await navigator.clipboard.writeText( pin );
+    const roomUrl =
+      typeof window !== 'undefined' && session.joinCode
+        ? `${window.location.origin}/?code=${session.joinCode}`
+        : '';
+    const messageLine = `Hola ${memberName.trim()} 👋🏼 este es tu código: ${pin} 🎁`;
+    const inviteText = roomUrl ? `${roomUrl}\n\n${messageLine}` : messageLine;
+    await navigator.clipboard.writeText( inviteText );
     copiedPinId = participantId;
     setTimeout( () => {
       if ( copiedPinId === participantId ) {
@@ -222,7 +228,7 @@
         </p>
         <div class="mt-2.5 h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/10 overflow-hidden">
           <div
-            class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+            class="h-full rounded-full bg-linear-to-r from-emerald-500 to-teal-400 transition-all duration-500"
             style="width: {joinedPercent}%"
           ></div>
         </div>
@@ -257,7 +263,7 @@
         </p>
         <div class="mt-2.5 h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-white/10 overflow-hidden">
           <div
-            class="h-full rounded-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-500"
+            class="h-full rounded-full bg-linear-to-r from-rose-600 to-amber-500 transition-all duration-500"
             style="width: {readyPercent}%"
           ></div>
         </div>
@@ -377,7 +383,7 @@
         <button
           type="submit"
           disabled={addParticipantMutation.isPending}
-          class="sm:col-span-2 cta-sheen px-4 py-2.5 rounded-lg bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-medium hover:brightness-110 transition-all disabled:opacity-60"
+          class="sm:col-span-2 cta-sheen px-4 py-2.5 rounded-lg bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-medium hover:brightness-110 transition-all disabled:opacity-60"
         >
           {addParticipantMutation.isPending ? 'Añadiendo...' : 'Añadir'}
         </button>
@@ -483,7 +489,7 @@
             <div class="space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-8 h-8 rounded-full bg-gradient-to-br from-rose-600/15 to-amber-500/20 border border-rose-500/20 text-rose-700 dark:text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
+                  <span class="w-8 h-8 rounded-full bg-linear-to-br from-rose-600/15 to-amber-500/20 border border-rose-500/20 text-rose-700 dark:text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
                     {participant.props.memberName.slice( 0, 1 ).toUpperCase()}
                   </span>
                   <div class="min-w-0">
@@ -512,15 +518,15 @@
                             <span>PIN: {participant.props.claimPin}</span>
                           </span>
                           <Tooltip
-                            text={copiedPinId === participant.participantId ? '¡PIN copiado!' : 'Copiar PIN de acceso'}
+                            text={copiedPinId === participant.participantId ? '¡Invitación copiada!' : 'Copiar enlace y PIN'}
                             side="top"
                             focusable={false}
                           >
                             <button
                               type="button"
-                              onclick={() => void handleCopyPin( participant.participantId, participant.props.claimPin )}
+                              onclick={() => void handleCopyPin( participant.participantId, participant.props.memberName, participant.props.claimPin )}
                               class="inline-flex items-center justify-center w-6 h-6 rounded-md border border-stone-200 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-stone-600 dark:text-stone-300 hover:border-rose-400 dark:hover:border-amber-400/50 transition-colors cursor-pointer"
-                              aria-label="Copiar PIN de {participant.props.memberName}"
+                              aria-label="Copiar enlace y PIN de {participant.props.memberName}"
                             >
                               {#if copiedPinId === participant.participantId}
                                 <Check class="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
@@ -686,15 +692,15 @@
                           PIN: {participant.props.claimPin}
                         </span>
                         <Tooltip
-                          text={copiedPinId === participant.participantId ? '¡PIN copiado!' : 'Copiar PIN de acceso'}
+                          text={copiedPinId === participant.participantId ? '¡Invitación copiada!' : 'Copiar enlace y PIN'}
                           side="top"
                           focusable={false}
                         >
                           <button
                             type="button"
-                            onclick={() => void handleCopyPin( participant.participantId, participant.props.claimPin )}
+                            onclick={() => void handleCopyPin( participant.participantId, participant.props.memberName, participant.props.claimPin )}
                             class="inline-flex items-center justify-center w-6 h-6 rounded-md border border-stone-200 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-stone-600 dark:text-stone-300 hover:border-rose-400 dark:hover:border-amber-400/50 transition-colors cursor-pointer"
-                            aria-label="Copiar PIN de {participant.props.memberName}"
+                            aria-label="Copiar enlace y PIN de {participant.props.memberName}"
                           >
                             {#if copiedPinId === participant.participantId}
                               <Check class="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
