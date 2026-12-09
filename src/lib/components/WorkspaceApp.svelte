@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { browser } from '$app/env';
   import { replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
@@ -15,6 +16,7 @@
   import SealedAssignmentCard from './SealedAssignmentCard.svelte';
   import SessionSidebar from '../layout/SessionSidebar.svelte';
   import SignInLanding from './SignInLanding.svelte';
+  import Footer from '../layout/Footer.svelte';
   import TopNavBar from '../layout/Header.svelte';
   import WishlistEditor from './WishlistEditor.svelte';
   import SessionBannerBackground from './ui/SessionBannerBackground.svelte';
@@ -24,7 +26,16 @@
   import { getServices } from '#lib/stores/services.ts';
   import { formatDateTimeEs } from '#lib/utils/dateFormat.ts';
 
+  import type { WorkspaceSeoState } from '#lib/seo/seoConfig.ts';
+
   type ActiveTab = 'group' | 'envelope' | 'wishlist' | 'reminders';
+
+  interface Props {
+    initialCode?      : string;
+    onSeoStateChange? : ( nextState: WorkspaceSeoState ) => void;
+  }
+
+  let { initialCode = '', onSeoStateChange }: Props = $props();
 
   const services = getServices();
   const queryClient = useQueryClient();
@@ -52,14 +63,14 @@
   const adminSessionsQuery = createQuery( () => ({
     queryKey : queryKeys.adminSessions( authStore.user?.uid ?? '' ),
     queryFn  : () => services.sessionRepo.listSessionsByAdmin( authStore.user!.uid ),
-    enabled  : Boolean( isGoogleAdmin && authStore.user?.uid ),
+    enabled  : browser && Boolean( isGoogleAdmin && authStore.user?.uid ),
   }) );
 
   // 2. TanStack Query: Participant memberships by verified Google email
   const myMembershipsQuery = createQuery( () => ({
     queryKey : queryKeys.myMemberships( authStore.user?.email ?? '' ),
     queryFn  : () => services.sessionRepo.listMembershipsByEmail( authStore.user!.email ),
-    enabled  : Boolean( isGoogleAdmin && authStore.user?.email ),
+    enabled  : browser && Boolean( isGoogleAdmin && authStore.user?.email ),
   }) );
 
   let adminSessions = $derived( adminSessionsQuery.data ?? [] );
@@ -376,11 +387,27 @@
   }
 
   let urlInitialCode = $derived(
-    page.url.searchParams.get( 'code' )?.trim().toUpperCase() ?? '',
+    ( ( browser ? page.url.searchParams.get( 'code' ) : null ) ?? initialCode ).trim().toUpperCase(),
   );
+
+  $effect( () => {
+    const title = activeGuestSession?.title
+      ?? selectedAdminSession?.title
+      ?? selectedMembership?.props.sessionTitle
+      ?? null;
+    const isPrivate = Boolean(
+      activeGuestSession
+      || urlInitialCode
+      || ( isGoogleAdmin && authStore.user ),
+    );
+    onSeoStateChange?.({
+      sessionTitle  : title,
+      isPrivateView : isPrivate,
+    });
+  });
 </script>
 
-{#if !authStore.authReady || (joiningByCode && !activeGuestSession)}
+{#if ( joiningByCode || ( browser && !authStore.authReady && Boolean( urlInitialCode ) ) ) && !activeGuestSession}
   <div class="min-h-screen atelier-canvas bg-[#FDFBF7] dark:bg-[#0B0E14] flex items-center justify-center">
     <div class="flex flex-col items-center gap-3 text-sm text-stone-500 dark:text-stone-400 font-medium">
       <img
@@ -404,7 +431,7 @@
     onSignInGoogle={handleGoogleSignIn}
     onGoToAdminHome={handleGoToAdminHome}
   />
-{:else if !isGoogleAdmin || !authStore.user}
+{:else if !browser || !authStore.authReady || !isGoogleAdmin || !authStore.user}
   <SignInLanding
     onJoinByCode={( code ) => handleJoinByCode( code, true )}
     joiningCode={joiningByCode}
@@ -493,7 +520,7 @@
             <button
               type="button"
               onclick={handleOpenCreateModal}
-              class="cta-sheen inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-semibold"
+              class="cta-sheen inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-semibold"
             >
               <Plus class="w-4 h-4" />
               <span>Crear mi primera sesión</span>
@@ -590,8 +617,8 @@
                         activeTab = 'group';
                       }}
                       class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {activeTab === 'group'
-                        ? 'bg-gradient-to-r from-rose-700 to-amber-600 text-white shadow-sm'
-                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/[0.05]'}"
+                        ? 'bg-linear-to-r from-rose-700 to-amber-600 text-white shadow-sm'
+                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/5'}"
                     >
                       Sorteo y Grupo
                     </button>
@@ -603,8 +630,8 @@
                         activeTab = 'envelope';
                       }}
                       class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {activeTab === 'envelope'
-                        ? 'bg-gradient-to-r from-rose-700 to-amber-600 text-white shadow-sm'
-                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/[0.05]'}"
+                        ? 'bg-linear-to-r from-rose-700 to-amber-600 text-white shadow-sm'
+                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/5'}"
                     >
                       Mi Sobre
                     </button>
@@ -614,8 +641,8 @@
                         activeTab = 'wishlist';
                       }}
                       class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {activeTab === 'wishlist'
-                        ? 'bg-gradient-to-r from-rose-700 to-amber-600 text-white shadow-sm'
-                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/[0.05]'}"
+                        ? 'bg-linear-to-r from-rose-700 to-amber-600 text-white shadow-sm'
+                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/5'}"
                     >
                       Mi Regalo
                     </button>
@@ -627,8 +654,8 @@
                         activeTab = 'reminders';
                       }}
                       class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {activeTab === 'reminders'
-                        ? 'bg-gradient-to-r from-rose-700 to-amber-600 text-white shadow-sm'
-                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/[0.05]'}"
+                        ? 'bg-linear-to-r from-rose-700 to-amber-600 text-white shadow-sm'
+                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100/70 dark:hover:bg-white/5'}"
                     >
                       Recordatorios
                     </button>
@@ -648,7 +675,7 @@
                           type="button"
                           disabled={sessionAdminDetailQuery.isPending}
                           onclick={handleOpenGiveawayDialog}
-                          class="cta-sheen inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-xs sm:text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition-all shadow-md shadow-rose-950/30 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                          class="cta-sheen inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-xs sm:text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition-all shadow-md shadow-rose-950/30 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <Shuffle class="w-4 h-4" />
                           <span>Generar sorteo</span>
@@ -768,6 +795,8 @@
         </div>
       </main>
     </div>
+
+    <Footer />
 
     <CreateSessionModal
       isOpen={sessionModalOpen}
