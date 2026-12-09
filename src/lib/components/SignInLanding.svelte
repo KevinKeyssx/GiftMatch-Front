@@ -57,7 +57,7 @@
 
 <div class="min-h-screen atelier-canvas text-stone-900 dark:text-stone-100 flex flex-col transition-colors">
   <!-- Glass Top Bar -->
-  <header class="h-16 border-b border-stone-200/75 dark:border-white/[0.08] bg-[#FAF5EC]/80 dark:bg-[#080A11]/80 backdrop-blur-xl sticky top-0 z-20">
+  <header class="h-16 border-b border-stone-200/75 dark:border-white/8 bg-[#FAF5EC]/80 dark:bg-[#080A11]/80 backdrop-blur-xl sticky top-0 z-20">
     <div class="max-w-6xl mx-auto h-full px-6 flex items-center justify-between">
       <div class="inline-flex items-center gap-2.5">
         <img
@@ -89,7 +89,7 @@
           type="button"
           onclick={onSignIn}
           disabled={signingIn || joiningCode}
-          class="cta-sheen inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-semibold disabled:opacity-60"
+          class="cta-sheen inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-semibold disabled:opacity-60"
         >
           <span>{signingIn ? 'Conectando...' : 'Entrar con Google'}</span>
           <ArrowRight class="w-4 h-4" />
@@ -159,7 +159,7 @@
             <button
               type="submit"
               disabled={joiningCode || signingIn}
-              class="cta-sheen inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-sm font-semibold disabled:opacity-60 whitespace-nowrap"
+              class="cta-sheen inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-sm font-semibold disabled:opacity-60 whitespace-nowrap"
             >
               <span>{joiningCode ? 'Entrando...' : 'Unirse a la sesión'}</span>
               <ArrowRight class="w-4 h-4" />
@@ -188,7 +188,7 @@
         </div>
 
         <!-- Value Pillars -->
-        <div class="pt-6 border-t border-stone-200/70 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div class="pt-6 border-t border-stone-200/70 dark:border-white/8 grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div class="space-y-1.5">
             <div class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-700 dark:text-rose-300">
               <Lock class="w-4 h-4" />
@@ -226,10 +226,10 @@
             <img
               src="/src/assets/images/hero_gift_atelier_1796692159524.jpg"
               alt="Sobres sellados y regalos preparados para un intercambio de amigos secretos"
-              class="w-full h-[380px] sm:h-[470px] object-cover transition-transform duration-700 hover:scale-[1.03]"
+              class="w-full h-95 sm:h-117.5 object-cover transition-transform duration-700 hover:scale-[1.03]"
             />
             <div
-              class="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/60 via-stone-950/10 to-transparent"
+              class="pointer-events-none absolute inset-0 bg-linear-to-t from-stone-950/60 via-stone-950/10 to-transparent"
               aria-hidden="true"
             ></div>
             <div class="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4">
