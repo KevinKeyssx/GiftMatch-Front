@@ -55,30 +55,31 @@
         {@render children()}
     </span>
 {:else}
-    <Tooltip.Root {delayDuration} disableCloseOnTriggerClick={true}>
-        <Tooltip.Trigger>
-            {#snippet child({ props })}
-                {@const spanProps = sanitizeTriggerProps( props )}
-                {@const handleFocus = typeof props.onfocus === 'function' ? props.onfocus : undefined}
-                {@const handleBlur = typeof props.onblur === 'function' ? props.onblur : undefined}
-                <span
-                    {...spanProps}
-                    onfocusin={( e ) => handleFocus?.( e )}
-                    onfocusout={( e ) => handleBlur?.( e )}
-                    class="inline-flex items-center {className}"
-                >
-                    {@render children()}
-                </span>
-            {/snippet}
-        </Tooltip.Trigger>
+    <Tooltip.Provider {delayDuration} skipDelayDuration={250} disableCloseOnTriggerClick={true}>
+        <Tooltip.Root {delayDuration} disableCloseOnTriggerClick={true}>
+            <Tooltip.Trigger>
+                {#snippet child({ props })}
+                    {@const spanProps = sanitizeTriggerProps( props )}
+                    {@const handleFocus = typeof props.onfocus === 'function' ? props.onfocus : undefined}
+                    {@const handleBlur = typeof props.onblur === 'function' ? props.onblur : undefined}
+                    <span
+                        {...spanProps}
+                        onfocusin={( e ) => handleFocus?.( e )}
+                        onfocusout={( e ) => handleBlur?.( e )}
+                        class="inline-flex items-center {className}"
+                    >
+                        {@render children()}
+                    </span>
+                {/snippet}
+            </Tooltip.Trigger>
 
-        <Tooltip.Portal>
             <Tooltip.Content
                 {side}
                 {align}
                 {sideOffset}
+                strategy="fixed"
                 collisionPadding={12}
-                class="z-[80] max-w-xs rounded-xl border border-stone-200/95 dark:border-white/15 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl px-3.5 py-2.5 text-xs text-stone-700 dark:text-stone-200 shadow-xl shadow-stone-900/15 dark:shadow-black/60 animate-pop-in {contentClass}"
+                class="z-80 max-w-xs rounded-xl border border-stone-200/95 dark:border-white/15 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl px-3.5 py-2.5 text-xs text-stone-700 dark:text-stone-200 shadow-xl shadow-stone-900/15 dark:shadow-black/60 animate-pop-in {contentClass}"
             >
                 <Tooltip.Arrow class="text-white/95 dark:text-slate-950/95" />
                 {#if content}
@@ -98,6 +99,6 @@
                     </div>
                 {/if}
             </Tooltip.Content>
-        </Tooltip.Portal>
-    </Tooltip.Root>
+        </Tooltip.Root>
+    </Tooltip.Provider>
 {/if}
