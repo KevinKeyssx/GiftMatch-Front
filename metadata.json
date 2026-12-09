@@ -1,0 +1,6 @@
+{
+  "name": "GiftMatch",
+  "description": "Plataforma privada de Amigos Secretos con sorteos confidenciales, presupuesto automático, listas de deseos con enlaces de compra y recordatorios por correo electrónico.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

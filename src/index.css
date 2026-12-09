@@ -1,0 +1,280 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #1c1917;
+    background-color: #faf5ec;
+  }
+
+  html.dark {
+    color: #f5f5f4;
+    background-color: #080a11;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+
+  button, a, input, select, textarea {
+    outline-color: #be123c;
+  }
+
+  :focus-visible {
+    outline: 2px solid #e11d48;
+    outline-offset: 2px;
+  }
+
+  html.dark :focus-visible {
+    outline: 2px solid #fbbf24;
+    outline-offset: 2px;
+  }
+
+  html.dark button,
+  html.dark a,
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    outline-color: #fbbf24;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Atmospheric Canvas Backgrounds --- */
+.atelier-canvas {
+  position: relative;
+  background-color: #faf5ec;
+  background-image:
+    radial-gradient(ellipse 72% 52% at 10% -4%, rgba(225, 29, 72, 0.085), transparent 62%),
+    radial-gradient(ellipse 62% 48% at 92% 4%, rgba(217, 119, 6, 0.11), transparent 58%),
+    radial-gradient(ellipse 50% 45% at 50% 100%, rgba(190, 18, 60, 0.045), transparent 65%);
+}
+
+.dark .atelier-canvas {
+  background-color: #080a11;
+  background-image:
+    radial-gradient(ellipse 70% 52% at 14% -2%, rgba(225, 29, 72, 0.19), transparent 60%),
+    radial-gradient(ellipse 58% 48% at 88% 6%, rgba(245, 158, 11, 0.13), transparent 58%),
+    radial-gradient(ellipse 55% 42% at 50% 100%, rgba(136, 19, 55, 0.12), transparent 68%);
+}
+
+/* --- Tactile Glass & Paper Surfaces --- */
+.atelier-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(214, 211, 209, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 12px 32px -16px rgba(136, 19, 55, 0.12),
+    0 2px 8px -2px rgba(28, 25, 23, 0.04);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.dark .atelier-card {
+  background: rgba(15, 20, 34, 0.78);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 38px -18px rgba(0, 0, 0, 0.75);
+}
+
+.atelier-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(225, 29, 72, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 18px 38px -16px rgba(190, 18, 60, 0.18);
+}
+
+.dark .atelier-card-hover:hover {
+  border-color: rgba(251, 191, 36, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 20px 42px -18px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(251, 191, 36, 0.08);
+}
+
+.atelier-invitation {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 245, 246, 0.92) 55%, rgba(255, 251, 235, 0.94) 100%);
+  border: 1px solid rgba(225, 29, 72, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 20px 44px -22px rgba(159, 18, 57, 0.22);
+}
+
+.dark .atelier-invitation {
+  background: linear-gradient(135deg, rgba(22, 16, 32, 0.9) 0%, rgba(16, 21, 36, 0.92) 58%, rgba(28, 22, 22, 0.88) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 50px -22px rgba(0, 0, 0, 0.85);
+}
+
+.atelier-invitation::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 92% 14%, rgba(245, 158, 11, 0.14), transparent 42%);
+  pointer-events: none;
+}
+
+/* --- Primary CTA Sheen & Glow --- */
+@keyframes sheen-slide {
+  0% {
+    transform: translateX(-130%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.cta-sheen {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 22px -8px rgba(190, 18, 60, 0.45);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cta-sheen:hover:not(:disabled) {
+  box-shadow: 0 12px 28px -8px rgba(190, 18, 60, 0.6);
+  transform: translateY(-1px);
+}
+
+.cta-sheen:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.cta-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.cta-sheen:hover::after {
+  animation: sheen-slide 0.78s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* --- Wax Seal Medallion & Animations --- */
+@keyframes wax-breathe {
+  0%, 100% {
+    box-shadow: 0 8px 22px -4px rgba(159, 18, 57, 0.55), 0 0 0 0 rgba(225, 29, 72, 0.28);
+  }
+  50% {
+    box-shadow: 0 10px 26px -4px rgba(159, 18, 57, 0.7), 0 0 0 10px rgba(225, 29, 72, 0);
+  }
+}
+
+.wax-seal-medallion {
+  background: radial-gradient(circle at 32% 28%, #fb7185 0%, #e11d48 28%, #9f1239 74%, #6b0f2b 100%);
+  border: 2px solid rgba(253, 230, 138, 0.55);
+  animation: wax-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 5.5s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- 3D Sealed Envelope Unseal Choreography --- */
+.envelope-stage {
+  perspective: 1200px;
+}
+
+.envelope-flap {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.envelope-flap.is-open {
+  transform: rotateX(-170deg);
+}
+
+.envelope-letter {
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+}
+
+.envelope-letter.is-rising {
+  transform: translateY(-28px) scale(1.03);
+}
+
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.7) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, -48px)) scale(1.15) rotate(var(--rot, 140deg));
+  }
+}
+
+.confetti-particle {
+  animation: confetti-burst 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* --- Join Code Ticket Pattern --- */
+.code-ticket {
+  background-image: radial-gradient(circle at 0 50%, transparent 5px, currentColor 5.5px);
+}

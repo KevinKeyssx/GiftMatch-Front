@@ -1,0 +1,23 @@
+# Dependencias y compilación
+node_modules/
+.svelte-kit/
+build/
+.vercel/
+
+# Variables de entorno y credenciales antiguas
+.env
+.env.*
+!.env.example
+firebase-applet-config.json
+
+# Archivos subidos en local
+uploads/
+
+# Archivos de trabajo del agente y notas
+.agents/
+docs/
+skills-lock.json
+
+# Sistema
+.DS_Store
+Thumbs.db

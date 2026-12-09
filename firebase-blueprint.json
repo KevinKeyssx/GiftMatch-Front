@@ -1,0 +1,678 @@
+{
+  "entities": {
+    "SecretSantaSession": {
+      "title": "SecretSantaSession",
+      "description": "An administrator-managed Secret Santa exchange session without participant PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "joinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-HJ-NP-Z2-9]{6}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "eventTime": {
+          "type": "string",
+          "maxLength": 5
+        },
+        "eventLocation": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "backgroundImageUrl": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "exclusions": {
+          "type": "array",
+          "description": "Directed exclusion rules (giverParticipantId -> receiverParticipantId) respected during draw."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "MXN", "COP", "ARS", "CLP", "PEN"],
+          "maxLength": 10
+        },
+        "maxBudget": {
+          "type": "number"
+        },
+        "budgetMode": {
+          "type": "string",
+          "enum": ["auto", "custom"],
+          "maxLength": 16
+        },
+        "budgetTier": {
+          "type": "string",
+          "enum": ["casual", "standard", "premium"],
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "drawn", "completed"],
+          "maxLength": 16
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "participantCount": {
+          "type": "number"
+        },
+        "remindersEnabled": {
+          "type": "boolean"
+        },
+        "reminderDaysBefore": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "joinCode",
+        "title",
+        "description",
+        "eventDate",
+        "currency",
+        "maxBudget",
+        "budgetMode",
+        "budgetTier",
+        "status",
+        "adminUid",
+        "adminName",
+        "participantCount",
+        "remindersEnabled",
+        "reminderDaysBefore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ParticipantMembership": {
+      "title": "ParticipantMembership",
+      "description": "PII-isolated membership record linking a participant email to a session, readable only by the session admin or the matching verified participant.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantUid": {
+          "type": [ "string", "null" ],
+          "maxLength": 128
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "sessionDescription": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "eventTime": {
+          "type": "string",
+          "maxLength": 5
+        },
+        "eventLocation": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "backgroundImageUrl": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "exclusions": {
+          "type": "array",
+          "description": "Directed exclusion rules (giverParticipantId -> receiverParticipantId) respected during draw."
+        },
+        "maxBudget": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "MXN", "COP", "ARS", "CLP", "PEN"],
+          "maxLength": 10
+        },
+        "sessionStatus": {
+          "type": "string",
+          "enum": ["draft", "drawn", "completed"],
+          "maxLength": 16
+        },
+        "memberName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "memberEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "claimPin": {
+          "type": "string",
+          "maxLength": 4
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "participant"],
+          "maxLength": 16
+        },
+        "notificationStatus": {
+          "type": "string",
+          "enum": ["pending", "sent", "preview_only"],
+          "maxLength": 16
+        },
+        "notifiedAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "participantId",
+        "participantUid",
+        "adminUid",
+        "sessionTitle",
+        "sessionDescription",
+        "eventDate",
+        "maxBudget",
+        "currency",
+        "sessionStatus",
+        "memberName",
+        "memberEmail",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GiftWishlist": {
+      "title": "GiftWishlist",
+      "description": "Non-PII gift preference and purchase link editable by the participant and visible to their assigned Secret Santa.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantUid": {
+          "type": [ "string", "null" ],
+          "maxLength": 128
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "avoidItems": {
+          "type": "array",
+          "description": "Bounded list (max 15) of avoided gift items or allergies."
+        },
+        "giftTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "giftDescription": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "purchaseUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "estimatedPrice": {
+          "type": "number"
+        },
+        "sizeOrNotes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "ideas": {
+          "type": "array",
+          "description": "Bounded list (max 10) of expected/suggested gift ideas with direct purchase links and up to 3 uploaded reference image URLs each."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantId",
+        "sessionId",
+        "adminUid",
+        "displayName",
+        "giftTitle",
+        "giftDescription",
+        "purchaseUrl",
+        "estimatedPrice",
+        "sizeOrNotes",
+        "ideas",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SecretAssignment": {
+      "title": "SecretAssignment",
+      "description": "Confidential Secret Santa pairing readable exclusively by the giver whose verified email matches giverEmail.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "joinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-HJ-NP-Z2-9]{6}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "giverParticipantId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "giverEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "giverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "receiverParticipantId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "hasRevealed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "adminUid",
+        "giverParticipantId",
+        "giverEmail",
+        "giverName",
+        "receiverParticipantId",
+        "receiverName",
+        "hasRevealed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecipientLock": {
+      "title": "RecipientLock",
+      "description": "Write-once non-readable authorization index allowing Firestore Rules to verify that a giver may read their assigned recipient's wishlist without exposing the giver's identity.",
+      "type": "object",
+      "properties": {
+        "receiverParticipantId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "giverParticipantId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "giverEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receiverParticipantId",
+        "sessionId",
+        "adminUid",
+        "giverParticipantId",
+        "giverEmail",
+        "createdAt"
+      ]
+    },
+    "SessionCode": {
+      "title": "SessionCode",
+      "description": "Non-enumerable lookup mapping a 6-character joinCode to its sessionId.",
+      "type": "object",
+      "properties": {
+        "joinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-HJ-NP-Z2-9]{6}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [ "joinCode", "sessionId", "adminUid", "createdAt" ]
+    },
+    "RoomProfile": {
+      "title": "RoomProfile",
+      "description": "Public non-PII room directory item allowing guests to recognize their display name and claim status.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "avoidItems": {
+          "type": "array",
+          "description": "Bounded list (max 15) of avoided gift items or allergies."
+        },
+        "isClaimed": {
+          "type": "boolean"
+        },
+        "claimedByUid": {
+          "type": [ "string", "null" ],
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [ "participantId", "sessionId", "adminUid", "displayName", "isClaimed", "claimedByUid", "updatedAt" ]
+    },
+    "EmailReminder": {
+      "title": "EmailReminder",
+      "description": "Scheduled or dispatched automatic email reminder for a Secret Santa session.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "joinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-HJ-NP-Z2-9]{6}$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["draw_ready", "wishlist_nudge", "event_countdown", "custom"],
+          "maxLength": 24
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1200
+        },
+        "scheduledFor": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "recipientScope": {
+          "type": "string",
+          "enum": ["all_participants", "missing_wishlist"],
+          "maxLength": 24
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "sent", "failed"],
+          "maxLength": 16
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["pending", "resend", "smtp", "preview_only"],
+          "maxLength": 24
+        },
+        "recipientCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "adminUid",
+        "type",
+        "subject",
+        "message",
+        "scheduledFor",
+        "recipientScope",
+        "status",
+        "deliveryMode",
+        "recipientCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sessionCodes/{joinCode}": {
+      "schema": { "$ref": "#/entities/SessionCode" },
+      "description": "Direct 6-character code lookup for joining a Secret Santa room."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SecretSantaSession" },
+      "description": "Secret Santa exchange sessions owned by their administrator."
+    },
+    "/sessions/{sessionId}/roomProfiles/{participantId}": {
+      "schema": { "$ref": "#/entities/RoomProfile" },
+      "description": "Public non-PII participant directory for the room."
+    },
+    "/sessionMemberships/{membershipId}": {
+      "schema": { "$ref": "#/entities/ParticipantMembership" },
+      "description": "PII-isolated membership index for participants and administrators."
+    },
+    "/sessions/{sessionId}/wishlists/{participantId}": {
+      "schema": { "$ref": "#/entities/GiftWishlist" },
+      "description": "Non-PII gift wishlists and direct purchase links per participant."
+    },
+    "/sessions/{sessionId}/assignments/{giverParticipantId}": {
+      "schema": { "$ref": "#/entities/SecretAssignment" },
+      "description": "Private Secret Santa assignments readable exclusively by the giver."
+    },
+    "/sessions/{sessionId}/recipientLocks/{receiverParticipantId}": {
+      "schema": { "$ref": "#/entities/RecipientLock" },
+      "description": "Non-readable authorization lock connecting a giver to their recipient's wishlist."
+    },
+    "/sessions/{sessionId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/EmailReminder" },
+      "description": "Automatic email reminder schedule and dispatch log per session."
+    }
+  }
+}

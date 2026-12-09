@@ -1,0 +1,881 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isGlobalAdmin() {
+      return isVerified() && (
+        userEmail() == 'keyss1700@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortId(id) {
+      return id is string &&
+        id.size() >= 4 &&
+        id.size() <= 64 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidJoinCode(code) {
+      return code is string &&
+        code.size() == 6 &&
+        code.matches('^[A-HJ-NP-Z2-9]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateString(val) {
+      return val is string &&
+        val.size() == 10 &&
+        val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStringOrEmpty(val) {
+      return val is string &&
+        (val == '' || (val.size() == 5 && val.matches('^([01]\\d|2[0-3]):[0-5]\\d$')));
+    }
+
+    function isValidExclusionItem(rule) {
+      return rule is map &&
+        rule.keys().hasAll(['giverParticipantId', 'receiverParticipantId']) &&
+        rule.keys().hasOnly(['giverParticipantId', 'receiverParticipantId']) &&
+        isValidShortId(rule.giverParticipantId) &&
+        isValidShortId(rule.receiverParticipantId) &&
+        rule.giverParticipantId != rule.receiverParticipantId;
+    }
+
+    function isValidEmailString(val) {
+      return val is string &&
+        val.size() >= 5 &&
+        val.size() <= 160 &&
+        val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidEmailStringOrEmpty(val) {
+      return val is string && (val == '' || isValidEmailString(val));
+    }
+
+    function isValidClaimPinOrEmpty(val) {
+      return val is string && (val == '' || (val.size() == 4 && val.matches('^[0-9]{4}$')));
+    }
+
+    function isSafeUrlOrEmpty(val) {
+      return val is string &&
+        val.size() <= 500 &&
+        (val == '' || val.matches('^https?://[^\\s/$.?#].[^\\s]*$'));
+    }
+
+    function isSafeGiftImageUrl(val) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= 160 &&
+        val.matches('^/api/uploads/gift-image/[a-f0-9]{32}\\.(jpg|png|webp|gif)$');
+    }
+
+    function isSafeBackgroundImageUrlOrEmpty(val) {
+      return val is string && (val == '' || isSafeGiftImageUrl(val));
+    }
+
+    function isValidCurrency(val) {
+      return val is string &&
+        val.size() <= 10 &&
+        val in ['USD', 'EUR', 'MXN', 'COP', 'ARS', 'CLP', 'PEN'];
+    }
+
+    // --- Validation Blueprints (Synced with firebase-blueprint.json) ---
+
+    function isValidSessionCode(data) {
+      return data.keys().hasAll(['joinCode', 'sessionId', 'adminUid', 'createdAt']) &&
+        data.keys().hasOnly(['joinCode', 'sessionId', 'adminUid', 'createdAt']) &&
+        isValidJoinCode(data.joinCode) &&
+        isValidShortId(data.sessionId) &&
+        isValidId(data.adminUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll([
+          'id', 'joinCode', 'title', 'description', 'eventDate', 'currency', 'maxBudget',
+          'budgetMode', 'budgetTier', 'status', 'adminUid', 'adminName',
+          'participantCount', 'remindersEnabled', 'reminderDaysBefore',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'joinCode', 'title', 'description', 'eventDate', 'eventTime', 'eventLocation',
+          'backgroundImageUrl', 'exclusions', 'currency', 'maxBudget',
+          'budgetMode', 'budgetTier', 'status', 'adminUid', 'adminName',
+          'participantCount', 'remindersEnabled', 'reminderDaysBefore',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        isValidJoinCode(data.joinCode) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() <= 500 &&
+        isValidDateString(data.eventDate) &&
+        (!('eventTime' in data) || isValidTimeStringOrEmpty(data.eventTime)) &&
+        (!('eventLocation' in data) || (data.eventLocation is string && data.eventLocation.size() <= 300)) &&
+        (!('backgroundImageUrl' in data) || isSafeBackgroundImageUrlOrEmpty(data.backgroundImageUrl)) &&
+        (!('exclusions' in data) || (
+          data.exclusions is list &&
+          data.exclusions.size() <= 100 &&
+          (data.exclusions.size() == 0 || isValidExclusionItem(data.exclusions[0]))
+        )) &&
+        isValidCurrency(data.currency) &&
+        data.maxBudget is number && data.maxBudget >= 1 && data.maxBudget <= 10000000 &&
+        data.budgetMode is string && data.budgetMode.size() <= 16 && data.budgetMode in ['auto', 'custom'] &&
+        data.budgetTier is string && data.budgetTier.size() <= 16 && data.budgetTier in ['casual', 'standard', 'premium'] &&
+        data.status is string && data.status.size() <= 16 && data.status in ['draft', 'drawn', 'completed'] &&
+        isValidId(data.adminUid) &&
+        data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 100 &&
+        data.participantCount is number && data.participantCount >= 0 && data.participantCount <= 50 &&
+        data.remindersEnabled is bool &&
+        data.reminderDaysBefore is number && data.reminderDaysBefore >= 1 && data.reminderDaysBefore <= 30 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMembership(data) {
+      return data.keys().hasAll([
+          'id', 'sessionId', 'participantId', 'participantUid', 'adminUid', 'sessionTitle',
+          'sessionDescription', 'eventDate', 'maxBudget', 'currency',
+          'sessionStatus', 'memberName', 'memberEmail', 'role',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sessionId', 'participantId', 'participantUid', 'adminUid', 'sessionTitle',
+          'sessionDescription', 'eventDate', 'backgroundImageUrl', 'maxBudget', 'currency',
+          'sessionStatus', 'memberName', 'memberEmail', 'claimPin', 'role',
+          'notificationStatus', 'notifiedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id.size() >= 6 &&
+        isValidShortId(data.sessionId) &&
+        isValidShortId(data.participantId) &&
+        (data.participantUid == null || isValidId(data.participantUid)) &&
+        isValidId(data.adminUid) &&
+        data.sessionTitle is string && data.sessionTitle.size() >= 2 && data.sessionTitle.size() <= 100 &&
+        data.sessionDescription is string && data.sessionDescription.size() <= 500 &&
+        isValidDateString(data.eventDate) &&
+        (!('backgroundImageUrl' in data) || isSafeBackgroundImageUrlOrEmpty(data.backgroundImageUrl)) &&
+        data.maxBudget is number && data.maxBudget >= 1 && data.maxBudget <= 10000000 &&
+        isValidCurrency(data.currency) &&
+        data.sessionStatus is string && data.sessionStatus.size() <= 16 && data.sessionStatus in ['draft', 'drawn', 'completed'] &&
+        data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 100 &&
+        isValidEmailStringOrEmpty(data.memberEmail) &&
+        (!('claimPin' in data) || isValidClaimPinOrEmpty(data.claimPin)) &&
+        data.role is string && data.role.size() <= 16 && data.role in ['admin', 'participant'] &&
+        (!('notificationStatus' in data) || (data.notificationStatus is string && data.notificationStatus in ['pending', 'sent', 'preview_only'])) &&
+        (!('notifiedAt' in data) || data.notifiedAt == null || data.notifiedAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoomProfile(data) {
+      return data.keys().hasAll([
+          'participantId', 'sessionId', 'adminUid', 'displayName',
+          'isClaimed', 'claimedByUid', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'participantId', 'sessionId', 'adminUid', 'displayName',
+          'isClaimed', 'claimedByUid', 'requiresPin', 'updatedAt'
+        ]) &&
+        isValidShortId(data.participantId) &&
+        isValidShortId(data.sessionId) &&
+        isValidId(data.adminUid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.isClaimed is bool &&
+        (
+          (data.isClaimed == false && data.claimedByUid == null) ||
+          (data.isClaimed == true && isValidId(data.claimedByUid))
+        ) &&
+        (!('requiresPin' in data) || data.requiresPin is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGiftIdea(idea) {
+      return idea is map &&
+        idea.keys().hasAll([
+          'id', 'title', 'description', 'purchaseUrl', 'estimatedPrice', 'sizeOrNotes', 'imageUrls'
+        ]) &&
+        idea.keys().hasOnly([
+          'id', 'title', 'description', 'purchaseUrl', 'estimatedPrice', 'sizeOrNotes', 'imageUrls'
+        ]) &&
+        isValidShortId(idea.id) &&
+        idea.title is string && idea.title.size() >= 1 && idea.title.size() <= 140 &&
+        idea.description is string && idea.description.size() <= 600 &&
+        isSafeUrlOrEmpty(idea.purchaseUrl) &&
+        idea.estimatedPrice is number && idea.estimatedPrice >= 0 && idea.estimatedPrice <= 10000000 &&
+        idea.sizeOrNotes is string && idea.sizeOrNotes.size() <= 240 &&
+        idea.imageUrls is list &&
+        idea.imageUrls.size() <= 3 &&
+        (idea.imageUrls.size() == 0 || isSafeGiftImageUrl(idea.imageUrls[0])) &&
+        (idea.imageUrls.size() < 2 || isSafeGiftImageUrl(idea.imageUrls[1])) &&
+        (idea.imageUrls.size() < 3 || isSafeGiftImageUrl(idea.imageUrls[2]));
+    }
+
+    function isValidWishlist(data) {
+      return data.keys().hasAll([
+          'participantId', 'sessionId', 'adminUid', 'displayName',
+          'giftTitle', 'giftDescription', 'purchaseUrl', 'estimatedPrice',
+          'sizeOrNotes', 'ideas', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'participantId', 'sessionId', 'adminUid', 'displayName',
+          'bio', 'avoidItems',
+          'giftTitle', 'giftDescription', 'purchaseUrl', 'estimatedPrice',
+          'sizeOrNotes', 'ideas', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.participantId) &&
+        isValidShortId(data.sessionId) &&
+        isValidId(data.adminUid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
+        (!('avoidItems' in data) || (
+          data.avoidItems is list &&
+          data.avoidItems.size() <= 15 &&
+          (data.avoidItems.size() == 0 || (data.avoidItems[0] is string && data.avoidItems[0].size() >= 1 && data.avoidItems[0].size() <= 80))
+        )) &&
+        data.giftTitle is string && data.giftTitle.size() <= 140 &&
+        data.giftDescription is string && data.giftDescription.size() <= 600 &&
+        isSafeUrlOrEmpty(data.purchaseUrl) &&
+        data.estimatedPrice is number && data.estimatedPrice >= 0 && data.estimatedPrice <= 10000000 &&
+        data.sizeOrNotes is string && data.sizeOrNotes.size() <= 240 &&
+        data.ideas is list &&
+        data.ideas.size() <= 10 &&
+        (data.ideas.size() == 0 || isValidGiftIdea(data.ideas[0])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAssignment(data) {
+      return data.keys().hasAll([
+          'id', 'sessionId', 'adminUid', 'giverParticipantId', 'giverEmail',
+          'giverName', 'receiverParticipantId', 'receiverName', 'hasRevealed',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sessionId', 'adminUid', 'giverParticipantId', 'giverEmail',
+          'giverName', 'receiverParticipantId', 'receiverName', 'hasRevealed',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        isValidShortId(data.sessionId) &&
+        isValidId(data.adminUid) &&
+        isValidShortId(data.giverParticipantId) &&
+        isValidEmailStringOrEmpty(data.giverEmail) &&
+        data.giverName is string && data.giverName.size() >= 1 && data.giverName.size() <= 100 &&
+        isValidShortId(data.receiverParticipantId) &&
+        data.receiverParticipantId != data.giverParticipantId &&
+        data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 100 &&
+        data.hasRevealed is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRecipientLock(data) {
+      return data.keys().hasAll([
+          'receiverParticipantId', 'sessionId', 'adminUid', 'giverParticipantId', 'giverEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'receiverParticipantId', 'sessionId', 'adminUid', 'giverParticipantId', 'giverEmail', 'createdAt'
+        ]) &&
+        isValidShortId(data.receiverParticipantId) &&
+        isValidShortId(data.sessionId) &&
+        isValidId(data.adminUid) &&
+        isValidShortId(data.giverParticipantId) &&
+        isValidEmailStringOrEmpty(data.giverEmail) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReminder(data) {
+      return data.keys().hasAll([
+          'id', 'sessionId', 'adminUid', 'type', 'subject', 'message',
+          'scheduledFor', 'recipientScope', 'status', 'deliveryMode',
+          'recipientCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sessionId', 'adminUid', 'type', 'subject', 'message',
+          'scheduledFor', 'recipientScope', 'status', 'deliveryMode',
+          'recipientCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        isValidShortId(data.sessionId) &&
+        isValidId(data.adminUid) &&
+        data.type is string && data.type.size() <= 24 && data.type in ['draw_ready', 'wishlist_nudge', 'event_countdown', 'custom'] &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1200 &&
+        isValidDateString(data.scheduledFor) &&
+        data.recipientScope is string && data.recipientScope.size() <= 24 && data.recipientScope in ['all_participants', 'missing_wishlist'] &&
+        data.status is string && data.status.size() <= 16 && data.status in ['scheduled', 'sent', 'failed'] &&
+        data.deliveryMode is string && data.deliveryMode.size() <= 24 && data.deliveryMode in ['pending', 'resend', 'smtp', 'preview_only'] &&
+        data.recipientCount is number && data.recipientCount >= 0 && data.recipientCount <= 50 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Relational Helpers ---
+
+    function isParticipantOwner(sessionId, participantId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)) && (
+          get(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)).data.participantUid == request.auth.uid ||
+          (
+            isVerified() &&
+            get(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)).data.memberEmail == userEmail()
+          )
+        );
+    }
+
+    function isAssignedGiverFor(sessionId, receiverParticipantId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/sessions/$(sessionId)/recipientLocks/$(receiverParticipantId)) && (
+          isParticipantOwner(
+            sessionId,
+            get(/databases/$(database)/documents/sessions/$(sessionId)/recipientLocks/$(receiverParticipantId)).data.giverParticipantId
+          ) ||
+          (
+            isVerified() &&
+            get(/databases/$(database)/documents/sessions/$(sessionId)/recipientLocks/$(receiverParticipantId)).data.giverEmail == userEmail()
+          )
+        );
+    }
+
+    // --- Collection: admins (read-only bootstrap collection) ---
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    // --- Collection: sessionCodes (non-enumerable 6-char joinCode -> sessionId lookup) ---
+    match /sessionCodes/{joinCode} {
+      allow get: if isSignedIn() && isValidJoinCode(joinCode);
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isValidJoinCode(joinCode) &&
+        isValidSessionCode(incoming()) &&
+        incoming().joinCode == joinCode &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/sessions/$(incoming().sessionId)) &&
+        getAfter(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.adminUid == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.joinCode == joinCode;
+
+      allow update: if false;
+
+      allow delete: if isVerified() && isValidJoinCode(joinCode) && (
+        existing().adminUid == request.auth.uid ||
+        isGlobalAdmin()
+      );
+    }
+
+    // --- Collection: sessions ---
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidShortId(sessionId);
+      allow list: if isVerified() && (
+        existing().adminUid == request.auth.uid || isGlobalAdmin()
+      );
+
+      allow create: if isVerified() &&
+        isValidShortId(sessionId) &&
+        isValidSession(incoming()) &&
+        incoming().id == sessionId &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().status == 'draft' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidShortId(sessionId) &&
+        isValidSession(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().joinCode == existing().joinCode &&
+        incoming().adminUid == existing().adminUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isGlobalAdmin() ||
+          (
+            isVerified() &&
+            existing().adminUid == request.auth.uid &&
+            existing().status != 'completed' &&
+            (
+              // Action 1: Admin updates participant count (and cleans exclusions) while in draft
+              (
+                existing().status == 'draft' &&
+                (
+                  incoming().diff(existing()).affectedKeys().hasOnly(['participantCount', 'updatedAt']) ||
+                  incoming().diff(existing()).affectedKeys().hasOnly(['participantCount', 'exclusions', 'updatedAt'])
+                )
+              ) ||
+              // Action 2: Update session settings, logistics & budget
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'title', 'description', 'eventDate', 'eventTime', 'eventLocation', 'backgroundImageUrl',
+                  'currency', 'maxBudget', 'budgetMode', 'budgetTier',
+                  'remindersEnabled', 'reminderDaysBefore', 'updatedAt'
+                ])
+              ) ||
+              // Action 2b: Update draw exclusion rules while in draft
+              (
+                existing().status == 'draft' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['exclusions', 'updatedAt'])
+              ) ||
+              // Action 3: Transition draft -> drawn
+              (
+                existing().status == 'draft' &&
+                incoming().status == 'drawn' &&
+                existing().participantCount >= 3 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              ) ||
+              // Action 4: Transition drawn -> completed
+              (
+                existing().status == 'drawn' &&
+                incoming().status == 'completed' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          ) ||
+          // Action 5: Guest self-registration increments participantCount by +1 while draft
+          (
+            existing().status == 'draft' &&
+            incoming().participantCount == existing().participantCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['participantCount', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidShortId(sessionId) && (
+        existing().adminUid == request.auth.uid ||
+        isGlobalAdmin()
+      );
+
+      // --- Subcollection: roomProfiles (Public non-PII participant directory for the room) ---
+      match /roomProfiles/{participantId} {
+        allow get, list: if isSignedIn() && isValidShortId(sessionId);
+
+        allow create: if isSignedIn() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(participantId) &&
+          isValidRoomProfile(incoming()) &&
+          incoming().sessionId == sessionId &&
+          incoming().participantId == participantId &&
+          incoming().updatedAt == request.time &&
+          (
+            // Admin creating session or pre-adding participant in draft
+            (
+              isVerified() &&
+              incoming().adminUid == request.auth.uid &&
+              existsAfter(/databases/$(database)/documents/sessions/$(sessionId)) &&
+              getAfter(/databases/$(database)/documents/sessions/$(sessionId)).data.adminUid == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft'
+            ) ||
+            // Guest self-registering into draft session
+            (
+              incoming().isClaimed == true &&
+              incoming().claimedByUid == request.auth.uid &&
+              exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+              get(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft' &&
+              incoming().adminUid == get(/databases/$(database)/documents/sessions/$(sessionId)).data.adminUid &&
+              existsAfter(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)) &&
+              getAfter(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)).data.participantUid == request.auth.uid
+            )
+          );
+
+        allow update: if isSignedIn() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(participantId) &&
+          isValidRoomProfile(incoming()) &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().participantId == existing().participantId &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().updatedAt == request.time &&
+          (
+            isGlobalAdmin() ||
+            (
+              isVerified() &&
+              existing().adminUid == request.auth.uid
+            ) ||
+            // Participant updating their own visible name
+            (
+              isParticipantOwner(sessionId, participantId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+            ) ||
+            // Participant claiming/re-linking profile in atomic batch with verified email or PIN on sessionMemberships
+            (
+              incoming().isClaimed == true &&
+              incoming().claimedByUid == request.auth.uid &&
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['isClaimed', 'claimedByUid', 'updatedAt']) ||
+                incoming().diff(existing()).affectedKeys().hasOnly(['isClaimed', 'claimedByUid', 'requiresPin', 'updatedAt'])
+              ) &&
+              existsAfter(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)) &&
+              getAfter(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)).data.participantUid == request.auth.uid &&
+              (
+                !('requiresPin' in incoming()) ||
+                incoming().requiresPin == true ||
+                getAfter(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)).data.memberEmail != ''
+              )
+            )
+          );
+
+        allow delete: if isVerified() && isValidShortId(sessionId) && isValidShortId(participantId) && (
+          existing().adminUid == request.auth.uid ||
+          isGlobalAdmin()
+        );
+      }
+
+      // --- Subcollection: wishlists (Non-PII gift preferences) ---
+      match /wishlists/{participantId} {
+        allow get: if isSignedIn() && isValidShortId(sessionId) && isValidShortId(participantId) && (
+          (isVerified() && (existing().adminUid == request.auth.uid || isGlobalAdmin())) ||
+          isParticipantOwner(sessionId, participantId) ||
+          isAssignedGiverFor(sessionId, participantId)
+        );
+        allow list: if isVerified() && isValidShortId(sessionId) && (
+          existing().adminUid == request.auth.uid || isGlobalAdmin()
+        );
+
+        allow create: if isSignedIn() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(participantId) &&
+          isValidWishlist(incoming()) &&
+          incoming().sessionId == sessionId &&
+          incoming().participantId == participantId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              isVerified() &&
+              incoming().adminUid == request.auth.uid &&
+              existsAfter(/databases/$(database)/documents/sessions/$(sessionId)) &&
+              getAfter(/databases/$(database)/documents/sessions/$(sessionId)).data.adminUid == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft'
+            ) ||
+            (
+              exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+              get(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft' &&
+              incoming().adminUid == get(/databases/$(database)/documents/sessions/$(sessionId)).data.adminUid &&
+              existsAfter(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)) &&
+              getAfter(/databases/$(database)/documents/sessionMemberships/$(sessionId + '_' + participantId)).data.participantUid == request.auth.uid
+            )
+          );
+
+        allow update: if isSignedIn() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(participantId) &&
+          isValidWishlist(incoming()) &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().participantId == existing().participantId &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'bio', 'avoidItems', 'giftTitle', 'giftDescription', 'purchaseUrl',
+            'estimatedPrice', 'sizeOrNotes', 'ideas', 'updatedAt'
+          ]) &&
+          (
+            isGlobalAdmin() ||
+            isParticipantOwner(sessionId, participantId) ||
+            (
+              isVerified() &&
+              existing().adminUid == request.auth.uid &&
+              exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+              get(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft'
+            )
+          );
+
+        allow delete: if isVerified() && isValidShortId(sessionId) && isValidShortId(participantId) && (
+          existing().adminUid == request.auth.uid ||
+          isGlobalAdmin()
+        );
+      }
+
+      // --- Subcollection: assignments (Readable by the giver or the session admin/creator) ---
+      match /assignments/{giverParticipantId} {
+        allow get: if isSignedIn() && isValidShortId(sessionId) && isValidShortId(giverParticipantId) && (
+          isParticipantOwner(sessionId, giverParticipantId) ||
+          (
+            isVerified() && (
+              (existing().giverEmail != '' && existing().giverEmail == userEmail()) ||
+              existing().adminUid == request.auth.uid ||
+              isGlobalAdmin()
+            )
+          )
+        );
+        allow list: if isVerified() && isValidShortId(sessionId) && (
+          (existing().giverEmail != '' && existing().giverEmail == userEmail()) ||
+          existing().adminUid == request.auth.uid ||
+          isGlobalAdmin()
+        );
+
+        allow create: if isVerified() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(giverParticipantId) &&
+          isValidAssignment(incoming()) &&
+          incoming().id == giverParticipantId &&
+          incoming().sessionId == sessionId &&
+          incoming().giverParticipantId == giverParticipantId &&
+          incoming().adminUid == request.auth.uid &&
+          incoming().hasRevealed == false &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.adminUid == request.auth.uid &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft' &&
+          getAfter(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'drawn';
+
+        allow update: if isSignedIn() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(giverParticipantId) &&
+          isValidAssignment(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().giverParticipantId == existing().giverParticipantId &&
+          incoming().giverEmail == existing().giverEmail &&
+          incoming().giverName == existing().giverName &&
+          incoming().receiverParticipantId == existing().receiverParticipantId &&
+          incoming().receiverName == existing().receiverName &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isParticipantOwner(sessionId, giverParticipantId) ||
+            (isVerified() && existing().giverEmail != '' && existing().giverEmail == userEmail())
+          ) &&
+          incoming().hasRevealed == true &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['hasRevealed', 'updatedAt']);
+
+        allow delete: if isVerified() && isValidShortId(sessionId) && isValidShortId(giverParticipantId) && (
+          existing().adminUid == request.auth.uid ||
+          isGlobalAdmin()
+        );
+      }
+
+      // --- Subcollection: recipientLocks (Non-readable rule-internal authorization index) ---
+      match /recipientLocks/{receiverParticipantId} {
+        allow read: if false;
+
+        allow create: if isVerified() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(receiverParticipantId) &&
+          isValidRecipientLock(incoming()) &&
+          incoming().sessionId == sessionId &&
+          incoming().receiverParticipantId == receiverParticipantId &&
+          incoming().adminUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.adminUid == request.auth.uid &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft' &&
+          getAfter(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'drawn';
+
+        allow update: if false;
+        allow delete: if isVerified() && isValidShortId(sessionId) && isValidShortId(receiverParticipantId) && (
+          existing().adminUid == request.auth.uid ||
+          isGlobalAdmin()
+        );
+      }
+
+      // --- Subcollection: reminders (Automatic & custom event email reminders) ---
+      match /reminders/{reminderId} {
+        allow get: if isVerified() && isValidShortId(sessionId) && isValidShortId(reminderId) && (
+          existing().adminUid == request.auth.uid || isGlobalAdmin()
+        );
+        allow list: if isVerified() && isValidShortId(sessionId) && (
+          existing().adminUid == request.auth.uid || isGlobalAdmin()
+        );
+
+        allow create: if isVerified() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(reminderId) &&
+          isValidReminder(incoming()) &&
+          incoming().id == reminderId &&
+          incoming().sessionId == sessionId &&
+          incoming().adminUid == request.auth.uid &&
+          incoming().status == 'scheduled' &&
+          incoming().deliveryMode == 'pending' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.adminUid == request.auth.uid;
+
+        allow update: if isVerified() &&
+          isValidShortId(sessionId) &&
+          isValidShortId(reminderId) &&
+          isValidReminder(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().adminUid == existing().adminUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            isGlobalAdmin() ||
+            (
+              existing().adminUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'deliveryMode', 'recipientCount', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerified() && isValidShortId(sessionId) && isValidShortId(reminderId) && (
+          existing().adminUid == request.auth.uid || isGlobalAdmin()
+        );
+      }
+    }
+
+    // --- Collection: sessionMemberships (PII-isolated membership index) ---
+    match /sessionMemberships/{membershipId} {
+      allow get: if isSignedIn() && isValidId(membershipId) && (
+        existing().participantUid == request.auth.uid ||
+        (
+          isVerified() && (
+            existing().adminUid == request.auth.uid ||
+            existing().memberEmail == userEmail() ||
+            isGlobalAdmin()
+          )
+        )
+      );
+      allow list: if isSignedIn() && (
+        existing().participantUid == request.auth.uid ||
+        (
+          isVerified() && (
+            existing().adminUid == request.auth.uid ||
+            existing().memberEmail == userEmail() ||
+            isGlobalAdmin()
+          )
+        )
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(membershipId) &&
+        isValidMembership(incoming()) &&
+        incoming().id == membershipId &&
+        incoming().id == (incoming().sessionId + '_' + incoming().participantId) &&
+        incoming().sessionStatus == 'draft' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          // Admin creating session (with self) or pre-adding participant
+          (
+            isVerified() &&
+            incoming().adminUid == request.auth.uid &&
+            existsAfter(/databases/$(database)/documents/sessions/$(incoming().sessionId)) &&
+            getAfter(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.adminUid == request.auth.uid &&
+            getAfter(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.status == 'draft'
+          ) ||
+          // Guest self-registering in draft session
+          (
+            incoming().role == 'participant' &&
+            incoming().participantUid == request.auth.uid &&
+            exists(/databases/$(database)/documents/sessions/$(incoming().sessionId)) &&
+            get(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.status == 'draft' &&
+            incoming().adminUid == get(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.adminUid &&
+            getAfter(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.participantCount ==
+              get(/databases/$(database)/documents/sessions/$(incoming().sessionId)).data.participantCount + 1
+          )
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(membershipId) &&
+        isValidMembership(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().sessionId == existing().sessionId &&
+        incoming().participantId == existing().participantId &&
+        incoming().adminUid == existing().adminUid &&
+        (incoming().memberEmail == existing().memberEmail || existing().memberEmail == '') &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isGlobalAdmin() ||
+          (
+            isVerified() &&
+            existing().adminUid == request.auth.uid &&
+            (
+              // Action 4: Record email notification delivery status even if session is completed
+              incoming().diff(existing()).affectedKeys().hasOnly(['notificationStatus', 'notifiedAt', 'updatedAt']) ||
+              (
+                existing().sessionStatus != 'completed' &&
+                (
+                  // Action 1: Sync session status transition
+                  incoming().diff(existing()).affectedKeys().hasOnly(['sessionStatus', 'updatedAt']) ||
+                  // Action 2: Sync session metadata updates
+                  incoming().diff(existing()).affectedKeys().hasOnly([
+                    'sessionTitle', 'sessionDescription', 'eventDate', 'backgroundImageUrl',
+                    'maxBudget', 'currency', 'updatedAt'
+                  ]) ||
+                  // Action 2b: Admin updating memberName in draft
+                  (
+                    existing().sessionStatus == 'draft' &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['memberName', 'updatedAt'])
+                  )
+                )
+              )
+            )
+          ) ||
+          // Action 3: Participant claiming or re-linking profile by exact normalized email or 4-digit PIN match
+          (
+            incoming().participantUid == request.auth.uid &&
+            (
+              (
+                existing().memberEmail != '' &&
+                incoming().memberEmail == existing().memberEmail &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['participantUid', 'updatedAt'])
+              ) ||
+              (
+                existing().memberEmail == '' &&
+                'claimPin' in existing() &&
+                existing().claimPin is string &&
+                existing().claimPin.size() == 4 &&
+                incoming().claimPin == existing().claimPin &&
+                isValidEmailStringOrEmpty(incoming().memberEmail) &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['participantUid', 'claimPin', 'memberEmail', 'updatedAt'])
+              )
+            )
+          ) ||
+          // Action 3b: Participant owner updating their own visible memberName
+          (
+            isParticipantOwner(existing().sessionId, existing().participantId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(membershipId) && (
+        existing().adminUid == request.auth.uid ||
+        isGlobalAdmin()
+      );
+    }
+  }
+}
