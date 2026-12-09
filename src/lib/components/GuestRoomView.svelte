@@ -25,6 +25,7 @@
   import EventScheduleCard from './EventScheduleCard.svelte';
   import SealedAssignmentCard from './SealedAssignmentCard.svelte';
   import WishlistEditor from './WishlistEditor.svelte';
+  import Footer from '../layout/Footer.svelte';
   import InputNumber from './ui/InputNumber.svelte';
   import PinInput from './ui/PinInput.svelte';
   import SessionBannerBackground from './ui/SessionBannerBackground.svelte';
@@ -264,7 +265,7 @@
 
 <div class="min-h-screen atelier-canvas bg-[#FDFBF7] dark:bg-[#0B0E14] text-stone-900 dark:text-stone-100 flex flex-col transition-colors">
   <!-- Clean Guest Top Bar -->
-  <header class="sticky top-0 z-30 h-16 bg-[#FAF5EC]/80 dark:bg-[#080A11]/80 backdrop-blur-xl border-b border-stone-200/75 dark:border-white/[0.08]">
+  <header class="sticky top-0 z-30 h-16 bg-[#FAF5EC]/80 dark:bg-[#080A11]/80 backdrop-blur-xl border-b border-stone-200/75 dark:border-white/8">
     <div class="max-w-5xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <button
@@ -752,7 +753,7 @@
                 <button
                   type="submit"
                   disabled={selfRegisterMutation.isPending || uploadingRegImage}
-                  class="cta-sheen w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-semibold hover:brightness-110 transition-all shadow-md shadow-rose-900/15 disabled:opacity-60"
+                  class="cta-sheen w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 text-white text-sm font-semibold hover:brightness-110 transition-all shadow-md shadow-rose-900/15 disabled:opacity-60"
                 >
                   <UserPlus class="w-4 h-4" />
                   <span>{selfRegisterMutation.isPending ? 'Registrando...' : 'Unirme al intercambio'}</span>
@@ -768,4 +769,6 @@
       </div>
     {/if}
   </main>
+
+    <Footer />
 </div>

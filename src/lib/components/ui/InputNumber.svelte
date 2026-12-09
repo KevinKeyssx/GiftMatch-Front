@@ -364,7 +364,7 @@
         title="Mantén presionado para bajar más rápido"
         class="flex items-center justify-center w-9 shrink-0 border-r border-stone-200/85 dark:border-white/10 transition-all select-none touch-none cursor-pointer disabled:opacity-35 disabled:pointer-events-none {holdingDirection === -1
             ? 'bg-rose-500/18 dark:bg-amber-400/22 text-rose-700 dark:text-amber-300 scale-95'
-            : 'bg-stone-50/85 dark:bg-white/[0.03] text-stone-600 dark:text-stone-300 hover:bg-rose-500/12 dark:hover:bg-amber-400/15 hover:text-rose-700 dark:hover:text-amber-300 active:scale-95'}"
+            : 'bg-stone-50/85 dark:bg-white/3 text-stone-600 dark:text-stone-300 hover:bg-rose-500/12 dark:hover:bg-amber-400/15 hover:text-rose-700 dark:hover:text-amber-300 active:scale-95'}"
     >
         <Minus class="w-3.5 h-3.5" />
     </button>
@@ -413,7 +413,7 @@
         title="Mantén presionado para subir más rápido"
         class="flex items-center justify-center w-9 shrink-0 border-l border-stone-200/85 dark:border-white/10 transition-all select-none touch-none cursor-pointer disabled:opacity-35 disabled:pointer-events-none {holdingDirection === 1
             ? 'bg-rose-500/18 dark:bg-amber-400/22 text-rose-700 dark:text-amber-300 scale-95'
-            : 'bg-stone-50/85 dark:bg-white/[0.03] text-stone-600 dark:text-stone-300 hover:bg-rose-500/12 dark:hover:bg-amber-400/15 hover:text-rose-700 dark:hover:text-amber-300 active:scale-95'}"
+            : 'bg-stone-50/85 dark:bg-white/3 text-stone-600 dark:text-stone-300 hover:bg-rose-500/12 dark:hover:bg-amber-400/15 hover:text-rose-700 dark:hover:text-amber-300 active:scale-95'}"
     >
         <Plus class="w-3.5 h-3.5" />
     </button>

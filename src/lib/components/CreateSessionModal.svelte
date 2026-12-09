@@ -418,7 +418,7 @@
                   alt="Vista previa del fondo de la sesión"
                   class="w-full h-full object-cover object-center"
                 />
-                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent flex items-end justify-between gap-2 p-3">
+                <div class="absolute inset-0 bg-linear-to-t from-black/70 via-black/25 to-transparent flex items-end justify-between gap-2 p-3">
                   <span class="text-[11px] font-medium text-white/90 truncate">
                     Fondo personalizado listo
                   </span>

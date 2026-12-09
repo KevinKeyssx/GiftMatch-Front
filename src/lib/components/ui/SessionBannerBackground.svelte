@@ -23,6 +23,6 @@
     />
     <div
         aria-hidden="true"
-        class="absolute inset-0 pointer-events-none bg-gradient-to-br from-[#FDFBF7]/90 via-white/82 to-amber-50/76 dark:from-[#0E111B]/86 dark:via-[#121625]/80 dark:to-[#1C1418]/74 backdrop-blur-[1.5px]"
+        class="absolute inset-0 pointer-events-none bg-linear-to-br from-[#FDFBF7]/90 via-white/82 to-amber-50/76 dark:from-[#0E111B]/86 dark:via-[#121625]/80 dark:to-[#1C1418]/74 backdrop-blur-[1.5px]"
     ></div>
 {/if}

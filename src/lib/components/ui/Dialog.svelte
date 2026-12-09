@@ -46,7 +46,7 @@
             class="fixed inset-0 z-50 bg-stone-950/65 dark:bg-black/80 backdrop-blur-xs transition-opacity data-[state=open]:animate-in data-[state=closed]:animate-out"
         />
 
-        <div class="fixed inset-0 z-[60] flex items-center justify-center p-4 pointer-events-none overflow-y-auto">
+        <div class="fixed inset-0 z-60 flex items-center justify-center p-4 pointer-events-none overflow-y-auto">
             <Dialog.Content
                 escapeKeydownBehavior={closeDisabled ? 'ignore' : 'close'}
                 interactOutsideBehavior={closeDisabled ? 'ignore' : 'close'}

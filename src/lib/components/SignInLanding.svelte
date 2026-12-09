@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowRight, Gift, KeyRound, Lock, Mail, Moon, Sparkles, Sun } from 'lucide-svelte';
-  import { fly } from 'svelte/transition';
+  import Footer from '../layout/Footer.svelte';
+  import { SEO_CONFIG } from '#lib/seo/seoConfig.ts';
   import { themeStore } from '#lib/stores/theme.svelte.ts';
 
   interface Props {
@@ -63,6 +64,8 @@
         <img
           src="/logo.avif"
           alt="Logo de GiftMatch"
+          width="36"
+          height="36"
           class="w-9 h-9 object-contain shrink-0"
         />
         <span class="font-display font-semibold text-xl tracking-tight text-stone-900 dark:text-stone-50">
@@ -98,10 +101,10 @@
     </div>
   </header>
 
-  <!-- Asymmetric Editorial Hero -->
-  <main class="flex-1 flex items-center">
+  <!-- Asymmetric Editorial Hero + SEO FAQ Content -->
+  <main class="flex-1 flex flex-col justify-center">
     <div class="max-w-6xl mx-auto w-full px-6 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
-      <div in:fly={{ y: 18, duration: 480 }} class="lg:col-span-6 space-y-6">
+      <div class="lg:col-span-6 space-y-6">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 dark:bg-amber-400/10 border border-rose-500/20 dark:border-amber-400/20 text-xs font-semibold text-rose-700 dark:text-amber-300">
           <Sparkles class="w-3.5 h-3.5" />
           <span>Intercambios con misterio, calidez y reserva</span>
@@ -126,6 +129,7 @@
 
         <!-- Elevated Guest Join Card -->
         <form
+          id="unirse"
           onsubmit={handleJoinSubmit}
           class="atelier-card rounded-2xl p-5 sm:p-6 space-y-4"
         >
@@ -188,44 +192,55 @@
         </div>
 
         <!-- Value Pillars -->
-        <div class="pt-6 border-t border-stone-200/70 dark:border-white/8 grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div class="space-y-1.5">
-            <div class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-700 dark:text-rose-300">
-              <Lock class="w-4 h-4" />
+        <section
+          aria-labelledby="ventajas-heading"
+          class="pt-6 border-t border-stone-200/70 dark:border-white/8"
+        >
+          <h2 id="ventajas-heading" class="sr-only">
+            Ventajas principales de GiftMatch
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div class="space-y-1.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-700 dark:text-rose-300">
+                <Lock class="w-4 h-4" />
+              </div>
+              <h3 class="text-sm font-semibold text-stone-900 dark:text-stone-100">Sorteo reservado</h3>
+              <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                Exclusiones personalizadas y sin ciclos mutuos de 2 personas.
+              </p>
             </div>
-            <p class="text-sm font-semibold text-stone-900 dark:text-stone-100">Sorteo reservado</p>
-            <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-              Exclusiones personalizadas y sin ciclos mutuos de 2 personas.
-            </p>
-          </div>
-          <div class="space-y-1.5">
-            <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-700 dark:text-amber-300">
-              <Gift class="w-4 h-4" />
+            <div class="space-y-1.5">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-700 dark:text-amber-300">
+                <Gift class="w-4 h-4" />
+              </div>
+              <h3 class="text-sm font-semibold text-stone-900 dark:text-stone-100">Buenas y malas ideas</h3>
+              <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                Fotos, enlaces de compra y cosas a evitar para acertar seguro.
+              </p>
             </div>
-            <p class="text-sm font-semibold text-stone-900 dark:text-stone-100">Buenas y malas ideas</p>
-            <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-              Fotos, enlaces de compra y cosas a evitar para acertar seguro.
-            </p>
-          </div>
-          <div class="space-y-1.5">
-            <div class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-700 dark:text-indigo-300">
-              <Mail class="w-4 h-4" />
+            <div class="space-y-1.5">
+              <div class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-700 dark:text-indigo-300">
+                <Mail class="w-4 h-4" />
+              </div>
+              <h3 class="text-sm font-semibold text-stone-900 dark:text-stone-100">Avisos y calendario</h3>
+              <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                Correos automáticos y exportación a Google Calendar o .ics.
+              </p>
             </div>
-            <p class="text-sm font-semibold text-stone-900 dark:text-stone-100">Avisos y calendario</p>
-            <p class="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-              Correos automáticos y exportación a Google Calendar o .ics.
-            </p>
           </div>
-        </div>
+        </section>
       </div>
 
       <!-- Framed Hero Visual with Floating Wax-Seal Card -->
-      <div in:fly={{ y: 22, duration: 540, delay: 80 }} class="lg:col-span-6">
+      <div class="lg:col-span-6">
         <div class="relative">
           <div class="relative rounded-3xl overflow-hidden border border-stone-200/80 dark:border-white/10 bg-white dark:bg-slate-900 shadow-2xl shadow-rose-950/15 dark:shadow-black/60">
             <img
               src="/src/assets/images/hero_gift_atelier_1796692159524.jpg"
-              alt="Sobres sellados y regalos preparados para un intercambio de amigos secretos"
+              alt="Sobres sellados y regalos preparados para un intercambio de amigos secretos en GiftMatch"
+              width="1376"
+              height="768"
+              fetchpriority="high"
               class="w-full h-95 sm:h-117.5 object-cover transition-transform duration-700 hover:scale-[1.03]"
             />
             <div
@@ -249,5 +264,38 @@
         </div>
       </div>
     </div>
+
+    <!-- Visible FAQ Section backing JSON-LD FAQPage -->
+    <section
+      id="preguntas-frecuentes"
+      aria-labelledby="faq-heading"
+      class="max-w-6xl mx-auto w-full px-6 pb-14 pt-4"
+    >
+      <div class="border-t border-stone-200/75 dark:border-white/8 pt-10 space-y-6">
+        <div class="max-w-2xl space-y-1.5">
+          <h2 id="faq-heading" class="font-display text-2xl font-semibold text-stone-900 dark:text-stone-50">
+            Preguntas frecuentes sobre tu amigo secreto
+          </h2>
+          <p class="text-sm text-stone-600 dark:text-stone-400">
+            Todo lo que necesitas saber para organizar o participar en un intercambio privado con GiftMatch.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {#each SEO_CONFIG.faqItems as item ( item.question )}
+            <article class="atelier-card rounded-2xl p-5 space-y-2">
+              <h3 class="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                {item.question}
+              </h3>
+              <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
+                {item.answer}
+              </p>
+            </article>
+          {/each}
+        </div>
+      </div>
+    </section>
   </main>
+
+    <Footer showLandingLinks={true} />
 </div>

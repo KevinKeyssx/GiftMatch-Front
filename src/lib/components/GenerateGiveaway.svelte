@@ -489,7 +489,7 @@
                     type="button"
                     disabled={!canDraw || updateExclusionsMutation.isPending}
                     onclick={handleGenerateProposal}
-                    class="cta-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-xs sm:text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition-all shadow-md shadow-rose-950/25 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    class="cta-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-xs sm:text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition-all shadow-md shadow-rose-950/25 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
                     <Shuffle class="w-4 h-4" />
                     <span>Generar sorteo</span>
@@ -511,7 +511,7 @@
                 type="button"
                 onclick={() => executeDrawMutation.mutate()}
                 disabled={executeDrawMutation.isPending}
-                class="cta-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-xs sm:text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition-all shadow-md shadow-rose-950/25 disabled:opacity-60 cursor-pointer"
+                class="cta-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-linear-to-r from-rose-700 via-rose-600 to-amber-600 dark:from-rose-600 dark:via-rose-500 dark:to-amber-500 text-white text-xs sm:text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition-all shadow-md shadow-rose-950/25 disabled:opacity-60 cursor-pointer"
             >
                 <Send class="w-4 h-4" />
                 <span>
