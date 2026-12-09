@@ -5,6 +5,7 @@
     downloadIcsEvent,
     isLocationUrl,
   } from '#lib/utils/calendarExport.ts';
+  import { formatIsoDateEs } from '#lib/utils/dateFormat.ts';
 
   interface Props {
     title         : string;
@@ -80,8 +81,8 @@
             Fecha del intercambio
           </p>
           <div class="flex flex-wrap items-center gap-2 mt-0.5">
-            <span class="text-sm font-semibold font-mono tabular-nums text-stone-900 dark:text-stone-50">
-              {eventDate}
+            <span class="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-50">
+              {formatIsoDateEs( eventDate )}
             </span>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-700 dark:text-amber-300 border border-rose-500/20 dark:border-amber-400/20">
               {countdownLabel}

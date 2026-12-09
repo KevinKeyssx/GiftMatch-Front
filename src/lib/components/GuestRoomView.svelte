@@ -33,6 +33,7 @@
   import { queryKeys } from '#lib/queries/keys.ts';
   import { getServices } from '#lib/stores/services.ts';
   import { themeStore } from '#lib/stores/theme.svelte.ts';
+  import { formatIsoDateEs } from '#lib/utils/dateFormat.ts';
 
     interface Props {
         session         : SecretSantaSession;
@@ -364,7 +365,7 @@
             </span>
             <span class="text-stone-500 dark:text-stone-400">Organiza: {session.props.adminName}</span>
             <span class="text-stone-300 dark:text-slate-700">·</span>
-            <span class="font-mono tabular-nums text-stone-600 dark:text-stone-300">{session.props.eventDate}</span>
+            <span class="tabular-nums text-stone-600 dark:text-stone-300">{formatIsoDateEs( session.props.eventDate )}</span>
           </div>
 
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/40 text-xs">

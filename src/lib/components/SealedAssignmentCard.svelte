@@ -15,6 +15,7 @@
   import LogoCover from './ui/LogoCover.svelte';
   import { queryKeys } from '#lib/queries/keys.ts';
   import { getServices } from '#lib/stores/services.ts';
+  import { formatIsoDateEs } from '#lib/utils/dateFormat.ts';
 
   interface Props {
     sessionId     : string;
@@ -385,8 +386,8 @@
         </div>
         <div>
           <p class="text-xs text-stone-500 dark:text-stone-400">Fecha de entrega</p>
-          <p class="font-mono font-semibold text-stone-900 dark:text-stone-100 tabular-nums mt-0.5">
-            {eventDate}
+          <p class="font-semibold text-stone-900 dark:text-stone-100 tabular-nums mt-0.5">
+            {formatIsoDateEs( eventDate )}
           </p>
         </div>
       </div>
