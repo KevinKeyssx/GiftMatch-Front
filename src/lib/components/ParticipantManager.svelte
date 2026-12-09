@@ -8,6 +8,7 @@
     Copy,
     Eye,
     EyeOff,
+    Gift,
     KeyRound,
     LayoutGrid,
     Mail,
@@ -23,6 +24,7 @@
   import type { SecretAssignment } from '../../domain/entities/SecretAssignment.ts';
   import type { SecretSantaSession } from '../../domain/entities/SecretSantaSession.ts';
   import { Budget } from '../../domain/value-objects/Budget.ts';
+  import AdminWishlistModerationDialog from './AdminWishlistModerationDialog.svelte';
   import Tooltip from './ui/Tooltip.svelte';
   import { invalidateAllSessionQueries } from '#lib/queries/keys.ts';
   import { getServices } from '#lib/stores/services.ts';
@@ -57,6 +59,7 @@
   let viewMode = $state<ViewMode>( 'card' );
   let removingId = $state<string | null>( null );
   let copiedPinId = $state<string | null>( null );
+  let moderatingParticipantId = $state<string | null>( null );
 
   let revealAllPairs = $state( false );
   let revealedGiverIds = $state<Record<string, boolean>>( {} );
@@ -68,11 +71,18 @@
     revealAllPairs = false;
     revealedGiverIds = {};
     copiedPinId = null;
+    moderatingParticipantId = null;
     error = null;
     successMsg = null;
   });
 
   let wishlistMap = $derived( new Map( wishlists.map( ( w ) => [ w.props.participantId, w ] ) ) );
+  let moderatingParticipant = $derived(
+    participants.find( ( p ) => p.participantId === moderatingParticipantId ) ?? null,
+  );
+  let moderatingWishlist = $derived(
+    moderatingParticipantId ? ( wishlistMap.get( moderatingParticipantId ) ?? null ) : null,
+  );
   let assignmentByGiverId = $derived(
     new Map( assignments.map( ( a ) => [ a.props.giverParticipantId, a ] ) ),
   );
@@ -572,13 +582,21 @@
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-stone-500 dark:text-stone-400">Perfil / Regalos</span>
                   {#if ready}
-                    <span class="font-medium text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
-                      {ideaCount > 0
-                        ? ideaCount > 1
-                          ? `Lista lista (${ideaCount})`
-                          : 'Lista lista (1)'
-                        : 'Perfil listo'}
-                    </span>
+                    <button
+                      type="button"
+                      onclick={() => {
+                        moderatingParticipantId = participant.participantId;
+                      }}
+                      class="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400 hover:text-rose-700 dark:hover:text-amber-300 font-mono tabular-nums underline decoration-dotted underline-offset-4 transition-colors cursor-pointer"
+                      title="Ver y moderar regalos de {participant.props.memberName}"
+                    >
+                      <Gift class="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {ideaCount > 0
+                          ? `Ver regalos (${ideaCount})`
+                          : 'Ver perfil'}
+                      </span>
+                    </button>
                   {:else}
                     <span class="font-medium text-amber-700 dark:text-amber-400">Sin ideas aún</span>
                   {/if}
@@ -722,13 +740,21 @@
                 </td>
                 <td class="py-3.5 px-5 text-xs">
                   {#if ready}
-                    <span class="font-medium text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
-                      {ideaCount > 0
-                        ? ideaCount > 1
-                          ? `Lista lista (${ideaCount})`
-                          : 'Lista lista (1)'
-                        : 'Perfil listo'}
-                    </span>
+                    <button
+                      type="button"
+                      onclick={() => {
+                        moderatingParticipantId = participant.participantId;
+                      }}
+                      class="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400 hover:text-rose-700 dark:hover:text-amber-300 font-mono tabular-nums underline decoration-dotted underline-offset-4 transition-colors cursor-pointer"
+                      title="Ver y moderar regalos de {participant.props.memberName}"
+                    >
+                      <Gift class="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {ideaCount > 0
+                          ? `Ver regalos (${ideaCount})`
+                          : 'Ver perfil'}
+                      </span>
+                    </button>
                   {:else}
                     <span class="font-medium text-amber-700 dark:text-amber-400">Sin ideas aún</span>
                   {/if}
@@ -798,4 +824,19 @@
       </div>
     {/if}
   </div>
+
+  <AdminWishlistModerationDialog
+    open={Boolean( moderatingParticipant )}
+    onOpenChange={( nextOpen ) => {
+      if ( !nextOpen ) {
+        moderatingParticipantId = null;
+      }
+    }}
+    {session}
+    {adminUid}
+    {adminEmail}
+    {myParticipantId}
+    participant={moderatingParticipant}
+    wishlist={moderatingWishlist}
+  />
 </div>

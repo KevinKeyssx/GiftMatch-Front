@@ -613,6 +613,14 @@ service cloud.firestore {
               existing().adminUid == request.auth.uid &&
               exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
               get(/databases/$(database)/documents/sessions/$(sessionId)).data.status == 'draft'
+            ) ||
+            (
+              isVerified() &&
+              existing().adminUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'bio', 'avoidItems', 'giftTitle', 'giftDescription', 'purchaseUrl',
+                'estimatedPrice', 'sizeOrNotes', 'ideas', 'updatedAt'
+              ])
             )
           );
 

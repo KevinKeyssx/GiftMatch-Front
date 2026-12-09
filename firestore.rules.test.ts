@@ -167,6 +167,14 @@ export const DIRTY_DOZEN_CASES: readonly AdversarialCase[] = [
     expected: 'PERMISSION_DENIED',
     reason: 'only session adminUid may update notificationStatus and notifiedAt',
   },
+  {
+    id: 20,
+    name: 'Non-Admin Moderating Another Participant Wishlist Outside Draft',
+    path: '/sessions/ses_1/wishlists/prt_other',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    reason: 'only verified session adminUid or participant owner may moderate wishlist content',
+  },
 ];
 
-assert.equal(DIRTY_DOZEN_CASES.length, 19);
+assert.equal(DIRTY_DOZEN_CASES.length, 20);
