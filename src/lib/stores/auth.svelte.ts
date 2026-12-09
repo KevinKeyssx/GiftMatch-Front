@@ -1,11 +1,41 @@
 import type { AuthenticatedUser } from '../../application/ports/IAuthService.ts';
 import { getServices } from './services.ts';
 
+export const SESSION_HINT_KEY: string = 'giftmatch_session_hint';
+
+function readBrowserSessionHint(): boolean {
+    if ( typeof window === 'undefined' ) return false;
+    try {
+        return (
+            window.localStorage.getItem( SESSION_HINT_KEY ) === '1' ||
+            document.cookie.split( ';' ).some( ( part ) => part.trim() === `${SESSION_HINT_KEY}=1` )
+        );
+    } catch {
+        return false;
+    }
+}
+
+function writeSessionHint( active: boolean ): void {
+    if ( typeof window === 'undefined' ) return;
+    try {
+        if ( active ) {
+            window.localStorage.setItem( SESSION_HINT_KEY, '1' );
+            document.cookie = `${SESSION_HINT_KEY}=1; path=/; max-age=2592000; SameSite=Lax`;
+        } else {
+            window.localStorage.removeItem( SESSION_HINT_KEY );
+            document.cookie = `${SESSION_HINT_KEY}=; path=/; max-age=0; SameSite=Lax`;
+        }
+    } catch {
+        // Ignore storage errors in strict privacy mode
+    }
+}
+
 class AuthStore {
     public user = $state<AuthenticatedUser | null>( null );
     public authReady = $state<boolean>( false );
     public signingIn = $state<boolean>( false );
     public authError = $state<string | null>( null );
+    public hasSessionHint = $state<boolean>( readBrowserSessionHint() );
 
     private unsubscribe: ( () => void ) | null = null;
     private anonymousPending: Promise<AuthenticatedUser> | null = null;
@@ -19,6 +49,14 @@ class AuthStore {
         return Boolean( this.user?.isAnonymous );
     }
 
+    private syncSessionHint( nextUser: AuthenticatedUser | null ): void {
+        const isPersistentGoogleUser = Boolean(
+            nextUser && !nextUser.isAnonymous && nextUser.emailVerified,
+        );
+        this.hasSessionHint = isPersistentGoogleUser;
+        writeSessionHint( isPersistentGoogleUser );
+    }
+
     public init(): () => void {
         if ( typeof window === 'undefined' ) {
             return () => {};
@@ -28,6 +66,7 @@ class AuthStore {
             return this.unsubscribe;
         }
 
+        this.hasSessionHint = readBrowserSessionHint();
         const services = getServices();
 
         void this.initializeAuthSession( services.authService.resolveRedirectResult.bind( services.authService ) );
@@ -35,6 +74,7 @@ class AuthStore {
         this.unsubscribe = services.authService.onAuthStateChanged( ( nextUser ) => {
             this.user = nextUser;
             if ( this.redirectResolved ) {
+                this.syncSessionHint( nextUser );
                 this.authReady = true;
             }
         });
@@ -62,6 +102,7 @@ class AuthStore {
                     : 'No se pudo completar el inicio de sesión con Google.';
         } finally {
             this.redirectResolved = true;
+            this.syncSessionHint( this.user );
             this.authReady = true;
         }
     }
@@ -77,6 +118,7 @@ class AuthStore {
             const signedUser = await getServices().authService.signInWithGoogle();
             if ( signedUser ) {
                 this.user = signedUser;
+                this.syncSessionHint( signedUser );
                 this.signingIn = false;
                 return signedUser;
             }
@@ -124,6 +166,7 @@ class AuthStore {
         this.authError = null;
         await getServices().authService.signOut();
         this.user = null;
+        this.syncSessionHint( null );
     }
 }
 

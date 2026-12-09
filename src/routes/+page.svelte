@@ -61,6 +61,7 @@
 
 <WorkspaceApp
   initialCode={data.initialCode}
+  initialHasSessionHint={data.hasSessionHint}
   onSeoStateChange={( nextState ) => {
     activeSessionTitle = nextState.sessionTitle;
     isPrivateView = nextState.isPrivateView;

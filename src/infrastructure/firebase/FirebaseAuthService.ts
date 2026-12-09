@@ -138,6 +138,15 @@ export class FirebaseAuthService implements IAuthService {
     public async resolveRedirectResult(): Promise<AuthenticatedUser | null> {
         const hadPendingMarker = consumeRedirectPending();
 
+        if ( !hadPendingMarker ) {
+            try {
+                await auth.authStateReady();
+                return auth.currentUser ? toAuthenticatedUser( auth.currentUser ) : null;
+            } catch {
+                return null;
+            }
+        }
+
         try {
             const credential = await getRedirectResult( auth );
             await auth.authStateReady();
@@ -148,12 +157,9 @@ export class FirebaseAuthService implements IAuthService {
             if ( auth.currentUser ) {
                 return toAuthenticatedUser( auth.currentUser );
             }
-            if ( hadPendingMarker ) {
-                throw new Error(
-                    'No se pudo completar el regreso desde Google en este navegador (posible bloqueo de cookies entre sitios). Prueba abrir GiftMatch en Chrome o Safari.',
-                );
-            }
-            return null;
+            throw new Error(
+                'No se pudo completar el regreso desde Google en este navegador (posible bloqueo de cookies entre sitios). Prueba abrir GiftMatch en Chrome o Safari.',
+            );
         } catch ( error ) {
             throw new Error( formatFirebaseAuthError( error ) );
         }

@@ -31,11 +31,16 @@
   type ActiveTab = 'group' | 'envelope' | 'wishlist' | 'reminders';
 
   interface Props {
-    initialCode?      : string;
-    onSeoStateChange? : ( nextState: WorkspaceSeoState ) => void;
+    initialCode?           : string;
+    initialHasSessionHint? : boolean;
+    onSeoStateChange?      : ( nextState: WorkspaceSeoState ) => void;
   }
 
-  let { initialCode = '', onSeoStateChange }: Props = $props();
+  let {
+    initialCode = '',
+    initialHasSessionHint = false,
+    onSeoStateChange,
+  }: Props = $props();
 
   const services = getServices();
   const queryClient = useQueryClient();
@@ -405,9 +410,12 @@
       isPrivateView : isPrivate,
     });
   });
+  let hasPendingSessionRestore = $derived(
+    browser ? ( authStore.hasSessionHint && !authStore.authReady ) : initialHasSessionHint,
+  );
 </script>
 
-{#if ( joiningByCode || ( browser && !authStore.authReady && Boolean( urlInitialCode ) ) ) && !activeGuestSession}
+{#if ( joiningByCode || hasPendingSessionRestore || ( browser && !authStore.authReady && Boolean( urlInitialCode ) ) ) && !activeGuestSession}
   <div class="min-h-screen atelier-canvas bg-[#FDFBF7] dark:bg-[#0B0E14] flex items-center justify-center">
     <div class="flex flex-col items-center gap-3 text-sm text-stone-500 dark:text-stone-400 font-medium">
       <img

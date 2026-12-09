@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#FAF5EC" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#080A11" media="(prefers-color-scheme: dark)" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('sobre-secreto-theme');
+          var isDark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/avif" href="/favicon.avif" />
     <link rel="apple-touch-icon" href="/favicon.avif" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
