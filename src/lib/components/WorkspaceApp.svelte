@@ -427,6 +427,7 @@
     user={authStore.user}
     isGoogleUser={isGoogleAdmin}
     upgradingAuth={authStore.signingIn}
+    authError={authStore.authError}
     onExitRoom={handleExitGuestRoom}
     onSignInGoogle={handleGoogleSignIn}
     onGoToAdminHome={handleGoToAdminHome}

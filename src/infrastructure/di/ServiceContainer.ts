@@ -9,6 +9,7 @@ import { GetAdminDrawResultsUseCase } from '../../application/use-cases/GetAdmin
 import { JoinSessionByCodeUseCase } from '../../application/use-cases/JoinSessionByCodeUseCase.ts';
 import { ManageParticipantsUseCase } from '../../application/use-cases/ManageParticipantsUseCase.ts';
 import { ManageRemindersUseCase } from '../../application/use-cases/ManageRemindersUseCase.ts';
+import { ModerateParticipantWishlistUseCase } from '../../application/use-cases/ModerateParticipantWishlistUseCase.ts';
 import { PreviewSecretDrawUseCase } from '../../application/use-cases/PreviewSecretDrawUseCase.ts';
 import { ResendDrawNotificationsUseCase } from '../../application/use-cases/ResendDrawNotificationsUseCase.ts';
 import { RevealMyAssignmentUseCase } from '../../application/use-cases/RevealMyAssignmentUseCase.ts';
@@ -54,9 +55,10 @@ export interface AppServiceContainer {
 	readonly executeSecretDrawUseCase       : ExecuteSecretDrawUseCase;
 	readonly resendDrawNotificationsUseCase : ResendDrawNotificationsUseCase;
 	readonly getAdminDrawResultsUseCase     : GetAdminDrawResultsUseCase;
-	readonly revealMyAssignmentUseCase      : RevealMyAssignmentUseCase;
-	readonly updateGiftWishlistUseCase      : UpdateGiftWishlistUseCase;
-	readonly manageRemindersUseCase         : ManageRemindersUseCase;
+	readonly revealMyAssignmentUseCase        : RevealMyAssignmentUseCase;
+	readonly updateGiftWishlistUseCase        : UpdateGiftWishlistUseCase;
+	readonly moderateParticipantWishlistUseCase : ModerateParticipantWishlistUseCase;
+	readonly manageRemindersUseCase           : ManageRemindersUseCase;
 }
 
 /**
@@ -105,6 +107,7 @@ export function createServiceContainer(): AppServiceContainer {
 	const getAdminDrawResultsUseCase = new GetAdminDrawResultsUseCase( assignmentRepo );
 	const revealMyAssignmentUseCase = new RevealMyAssignmentUseCase( assignmentRepo, wishlistRepo );
 	const updateGiftWishlistUseCase = new UpdateGiftWishlistUseCase( wishlistRepo );
+	const moderateParticipantWishlistUseCase = new ModerateParticipantWishlistUseCase( wishlistRepo );
 	const manageRemindersUseCase = new ManageRemindersUseCase(
 		reminderRepo,
 		emailNotifier,
@@ -136,6 +139,7 @@ export function createServiceContainer(): AppServiceContainer {
 		getAdminDrawResultsUseCase,
 		revealMyAssignmentUseCase,
 		updateGiftWishlistUseCase,
+		moderateParticipantWishlistUseCase,
 		manageRemindersUseCase,
 	};
 }

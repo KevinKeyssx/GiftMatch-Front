@@ -7,11 +7,13 @@ import {
 	query,
 	serverTimestamp,
 	Timestamp,
+	updateDoc,
 	where,
 	writeBatch,
 } from 'firebase/firestore';
 import {
 	type IWishlistRepository,
+	type ModerateWishlistContentInput,
 	type UpdateWishlistRecordInput,
 } from '../../domain/repositories/IWishlistRepository.ts';
 import { type GiftIdea, GiftWishlist } from '../../domain/entities/GiftWishlist.ts';
@@ -192,6 +194,34 @@ export class FirestoreWishlistRepository implements IWishlistRepository {
 			}
 
 			await batch.commit();
+		} catch ( error ) {
+			handleFirestoreError( error, OperationType.UPDATE, path );
+		}
+	}
+
+	public async moderateWishlistContent( input: ModerateWishlistContentInput ): Promise<void> {
+		const path = `sessions/${input.sessionId}/wishlists/${input.participantId}`;
+		try {
+			const wishlistRef = doc( db, 'sessions', input.sessionId, 'wishlists', input.participantId );
+			await updateDoc( wishlistRef, {
+				bio             : input.bio,
+				avoidItems      : [ ...input.avoidItems ],
+				giftTitle       : input.giftTitle,
+				giftDescription : input.giftDescription,
+				purchaseUrl     : input.purchaseUrl,
+				estimatedPrice  : input.estimatedPrice,
+				sizeOrNotes     : input.sizeOrNotes,
+				ideas           : input.ideas.map( ( idea ) => ({
+					id             : idea.id,
+					title          : idea.title,
+					description    : idea.description,
+					purchaseUrl    : idea.purchaseUrl,
+					estimatedPrice : idea.estimatedPrice,
+					sizeOrNotes    : idea.sizeOrNotes,
+					imageUrls      : [ ...idea.imageUrls ],
+				}) ),
+				updatedAt       : serverTimestamp(),
+			});
 		} catch ( error ) {
 			handleFirestoreError( error, OperationType.UPDATE, path );
 		}

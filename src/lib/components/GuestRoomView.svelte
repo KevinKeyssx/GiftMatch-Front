@@ -34,25 +34,27 @@
   import { getServices } from '#lib/stores/services.ts';
   import { themeStore } from '#lib/stores/theme.svelte.ts';
 
-  interface Props {
-    session         : SecretSantaSession;
-    user            : AuthenticatedUser;
-    isGoogleUser    : boolean;
-    upgradingAuth   : boolean;
-    onExitRoom      : () => void;
-    onSignInGoogle  : () => Promise<void>;
-    onGoToAdminHome : () => void;
-  }
+    interface Props {
+        session         : SecretSantaSession;
+        user            : AuthenticatedUser;
+        isGoogleUser    : boolean;
+        upgradingAuth   : boolean;
+        authError?      : string | null;
+        onExitRoom      : () => void;
+        onSignInGoogle  : () => Promise<void>;
+        onGoToAdminHome : () => void;
+    }
 
-  let {
-    session,
-    user,
-    isGoogleUser,
-    upgradingAuth,
-    onExitRoom,
-    onSignInGoogle,
-    onGoToAdminHome,
-  }: Props = $props();
+    let {
+        session,
+        user,
+        isGoogleUser,
+        upgradingAuth,
+        authError = null,
+        onExitRoom,
+        onSignInGoogle,
+        onGoToAdminHome,
+    }: Props = $props();
 
   const services = getServices();
   const queryClient = useQueryClient();
@@ -332,8 +334,18 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
-    <!-- Room Invitation Summary Card -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+        {#if authError}
+            <div
+                role="alert"
+                class="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/70 text-xs sm:text-sm text-red-700 dark:text-red-300"
+            >
+                <AlertCircle class="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{authError}</span>
+            </div>
+        {/if}
+
+        <!-- Room Invitation Summary Card -->
     <section class="atelier-invitation rounded-3xl p-6 sm:p-7">
       <SessionBannerBackground imageUrl={session.props.backgroundImageUrl} />
       <div class="relative z-10 space-y-3">
