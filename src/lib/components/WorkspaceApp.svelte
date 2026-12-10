@@ -45,7 +45,7 @@
   const services = getServices();
   const queryClient = useQueryClient();
 
-  let selectedSessionId = $state<string | null>( null );
+  let preferredSessionId = $state<string | null>( null );
   let activeTab = $state<ActiveTab>( 'group' );
   let sessionModalOpen = $state( false );
   let editingSession = $state<SecretSantaSession | null>( null );
@@ -95,26 +95,51 @@
     void handleJoinByCode( rawCode, false );
   });
 
-  // Keep selectedSessionId synced with available sessions for Google Admin workspace
-  $effect( () => {
+  // Derive selectedSessionId synchronously so dependent queries enable without waiting on an extra effect cycle
+  let selectedSessionId = $derived.by<string | null>( () => {
     if ( !isGoogleAdmin || !authStore.user ) {
-      selectedSessionId = null;
-      return;
+      return null;
     }
 
-    const existsInAdmin = adminSessions.some( ( s ) => s.id === selectedSessionId );
-    const existsInMemberships = myMemberships.some( ( m ) => m.sessionId === selectedSessionId );
-
-    if ( !selectedSessionId || ( !existsInAdmin && !existsInMemberships ) ) {
-      if ( adminSessions.length > 0 ) {
-        selectedSessionId = adminSessions[ 0 ].id;
-      } else if ( myMemberships.length > 0 ) {
-        selectedSessionId = myMemberships[ 0 ].sessionId;
-      } else {
-        selectedSessionId = null;
-      }
+    if (
+      preferredSessionId &&
+      (
+        adminSessions.some( ( s ) => s.id === preferredSessionId ) ||
+        myMemberships.some( ( m ) => m.sessionId === preferredSessionId )
+      )
+    ) {
+      return preferredSessionId;
     }
+
+    if ( adminSessions.length > 0 ) {
+      return adminSessions[ 0 ].id;
+    }
+
+    if ( myMemberships.length > 0 ) {
+      return myMemberships[ 0 ].sessionId;
+    }
+
+    return null;
   });
+
+  function withRequestTimeout<T>( promise: Promise<T>, timeoutMs = 15000 ): Promise<T> {
+    return new Promise<T>( ( resolve, reject ) => {
+      const timerId = setTimeout( () => {
+        reject( new Error( 'La carga tardó demasiado. Verifica tu conexión e inténtalo nuevamente.' ) );
+      }, timeoutMs );
+
+      promise.then(
+        ( value ) => {
+          clearTimeout( timerId );
+          resolve( value );
+        },
+        ( error ) => {
+          clearTimeout( timerId );
+          reject( error );
+        },
+      );
+    });
+  }
 
   let selectedAdminSession = $derived(
     adminSessions.find( ( s ) => s.id === selectedSessionId ) ?? null,
@@ -140,11 +165,13 @@
   // 3. TanStack Query: Selected admin session details
   const sessionAdminDetailQuery = createQuery( () => {
     const sess = selectedAdminSession;
+    const sessId = sess?.id ?? '';
+    const sessStatus = sess?.status ?? 'draft';
     const uid = authStore.user?.uid ?? '';
     return {
-      queryKey : queryKeys.sessionAdminDetail( sess?.id ?? '', uid ),
+      queryKey : queryKeys.sessionAdminDetail( sessId, uid ),
       queryFn  : async () => {
-        if ( !sess || !uid ) {
+        if ( !sessId || !uid ) {
           return {
             participants : [],
             wishlists    : [],
@@ -152,18 +179,20 @@
             assignments  : [],
           };
         }
-        const shouldLoadAssignments = sess.status === 'drawn' || sess.status === 'completed';
-        const [ participants, wishlists, reminders, assignments ] = await Promise.all([
-          services.sessionRepo.listMembershipsBySession( sess.id, uid ),
-          services.wishlistRepo.listSessionWishlistsForAdmin( sess.id, uid ),
-          services.reminderRepo.listBySession( sess.id, uid ),
-          shouldLoadAssignments
-            ? services.getAdminDrawResultsUseCase.execute( sess.id, uid )
-            : Promise.resolve( [] ),
-        ]);
+        const shouldLoadAssignments = sessStatus === 'drawn' || sessStatus === 'completed';
+        const [ participants, wishlists, reminders, assignments ] = await withRequestTimeout(
+          Promise.all([
+            services.sessionRepo.listMembershipsBySession( sessId, uid ),
+            services.wishlistRepo.listSessionWishlistsForAdmin( sessId, uid ),
+            services.reminderRepo.listBySession( sessId, uid ),
+            shouldLoadAssignments
+              ? services.getAdminDrawResultsUseCase.execute( sessId, uid )
+              : Promise.resolve( [] ),
+          ]),
+        );
         return { participants, wishlists, reminders, assignments };
       },
-      enabled  : browser && Boolean( isGoogleAdmin && sess && uid ),
+      enabled  : browser && Boolean( isGoogleAdmin && sessId && uid ),
     };
   });
 
@@ -193,8 +222,8 @@
       await services.deleteSessionUseCase.execute( session, authStore.user.uid );
     },
     onSuccess: async ( _data, deletedSession ) => {
-      if ( selectedSessionId === deletedSession.id ) {
-        selectedSessionId = null;
+      if ( preferredSessionId === deletedSession.id ) {
+        preferredSessionId = null;
       }
       if ( authStore.user ) {
         await invalidateWorkspaceQueries( queryClient, authStore.user.uid, authStore.user.email );
@@ -222,7 +251,7 @@
         foundSession.props.adminUid === currentUser.uid
       ) {
         activeGuestSession = null;
-        selectedSessionId = foundSession.id;
+        preferredSessionId = foundSession.id;
         activeTab = 'group';
       } else {
         activeGuestSession = foundSession;
@@ -248,7 +277,7 @@
     if ( !signedUser ) return;
 
     if ( activeGuestSession && activeGuestSession.props.adminUid === signedUser.uid ) {
-      selectedSessionId = activeGuestSession.id;
+      preferredSessionId = activeGuestSession.id;
       activeTab = 'group';
       activeGuestSession = null;
     } else if ( !activeGuestSession ) {
@@ -288,7 +317,7 @@
   }
 
   function handleSelectSession( sessionId: string ): void {
-    selectedSessionId = sessionId;
+    preferredSessionId = sessionId;
     const isAdminOfSession = adminSessions.some( ( s ) => s.id === sessionId );
     activeTab = isAdminOfSession ? 'group' : 'envelope';
   }
@@ -309,7 +338,7 @@
   }
 
   function handleSessionSaved( savedSessionId: string ): void {
-    selectedSessionId = savedSessionId;
+    preferredSessionId = savedSessionId;
     activeTab = 'group';
   }
 

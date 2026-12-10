@@ -10,7 +10,7 @@ import {
 	updateDoc,
 	where,
 	writeBatch,
-} from 'firebase/firestore';
+} from 'firebase/firestore/lite';
 import { generateJoinCode } from '../../application/use-cases/IdGenerator.ts';
 import {
 	type BudgetMode,

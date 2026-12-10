@@ -5,7 +5,7 @@ import {
     signInAnonymously,
     type Auth,
 } from 'firebase/auth';
-import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, type Firestore } from 'firebase/firestore/lite';
 
 function readRequiredEnv( value: string | undefined, key: string ): string {
     const cleaned = value?.trim() ?? '';
@@ -33,16 +33,6 @@ function resolveAuthDomain( configuredDomain: string ): string {
     return window.location.host;
 }
 
-function createFirestoreClient( firebaseApp: FirebaseApp ): Firestore {
-    try {
-        return initializeFirestore( firebaseApp, {
-            experimentalAutoDetectLongPolling : true,
-        });
-    } catch {
-        return getFirestore( firebaseApp );
-    }
-}
-
 const configuredAuthDomain: string = readRequiredEnv(
     import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
     'VITE_FIREBASE_AUTH_DOMAIN',
@@ -59,7 +49,7 @@ const firebaseConfig: FirebaseOptions = {
 };
 
 export const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp( firebaseConfig );
-export const db: Firestore = createFirestoreClient( app );
+export const db: Firestore = getFirestore( app );
 export const auth: Auth = getAuth( app );
 export const googleAuthProvider: GoogleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
